@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "租约与 Fencing：旧 leader 的写物理失效",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/14_fencing/images/fencing_flow.html"
+  },
+  "components": [
+    {
+      "id": "lease",
+      "type": "backend",
+      "label": "LeaseManager",
+      "sublabel": "Grant / Renew / Check",
+      "pos": [
+        40,
+        200
+      ],
+      "size": [
+        190,
+        80
+      ],
+      "tag": "epoch 只增不减"
+    },
+    {
+      "id": "a",
+      "type": "security",
+      "label": "leader A",
+      "sublabel": "epoch 1（已过期）",
+      "pos": [
+        330,
+        70
+      ],
+      "size": [
+        180,
+        70
+      ]
+    },
+    {
+      "id": "b",
+      "type": "backend",
+      "label": "leader B",
+      "sublabel": "epoch 2（在任）",
+      "pos": [
+        330,
+        330
+      ],
+      "size": [
+        180,
+        70
+      ]
+    },
+    {
+      "id": "model",
+      "type": "database",
+      "label": "状态机",
+      "sublabel": "ApplyCommand",
+      "pos": [
+        640,
+        200
+      ],
+      "size": [
+        180,
+        80
+      ],
+      "tag": "已见最大 epoch = 2"
+    },
+    {
+      "id": "log",
+      "type": "database",
+      "label": "命令日志",
+      "sublabel": "判定规则随日志复制",
+      "pos": [
+        900,
+        200
+      ],
+      "size": [
+        180,
+        76
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "防线在状态机里：每个执行写的人都拒绝旧 token",
+      "wraps": [
+        "model",
+        "log"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "lease-a",
+      "from": "lease",
+      "to": "a",
+      "label": "Grant → epoch 1",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "lease-b",
+      "from": "lease",
+      "to": "b",
+      "label": "A 过期后转授 → epoch 2",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "a-model",
+      "from": "a",
+      "to": "model",
+      "label": "携 epoch 1 写 → ErrStaleEpoch",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "top"
+    },
+    {
+      "id": "b-model",
+      "from": "b",
+      "to": "model",
+      "label": "携 epoch 2 写 → 接受",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "bottom"
+    },
+    {
+      "id": "model-log",
+      "from": "model",
+      "to": "log",
+      "label": "随日志复制",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "脑裂剧本（测试实测）",
+      "items": [
+        "A 拿 epoch1 正常写 → A 停顿，租约过期",
+        "B 拿 epoch2 正常写 → A 恢复携 epoch1 写 → 拒绝，且模型里没有这条"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "两套机制的分工",
+      "items": [
+        "租约管\"谁在任\"：用时钟算 TTL（发放方）",
+        "fencing 管\"命令新旧\"：纯单调计数比较（接收方不用时钟）"
+      ]
+    }
+  ]
+}

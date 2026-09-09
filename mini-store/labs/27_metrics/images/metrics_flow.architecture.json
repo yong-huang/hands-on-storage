@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "可观测性：从请求到画面",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/27_metrics/images/metrics_flow.html"
+  },
+  "components": [
+    {
+      "id": "mw",
+      "type": "backend",
+      "label": "指标中间件",
+      "sublabel": "计数 + 延迟直方图",
+      "pos": [
+        40,
+        200
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "reg",
+      "type": "database",
+      "label": "Registry",
+      "sublabel": "Counter/Gauge/Histogram",
+      "pos": [
+        400,
+        200
+      ],
+      "size": [
+        190,
+        80
+      ]
+    },
+    {
+      "id": "metrics",
+      "type": "cloud",
+      "label": "/metrics",
+      "sublabel": "Prometheus 文本格式",
+      "pos": [
+        760,
+        80
+      ],
+      "size": [
+        180,
+        70
+      ]
+    },
+    {
+      "id": "slow",
+      "type": "database",
+      "label": "慢请求环形缓冲",
+      "sublabel": "≥200ms 留档",
+      "pos": [
+        760,
+        320
+      ],
+      "size": [
+        190,
+        70
+      ]
+    },
+    {
+      "id": "dash",
+      "type": "frontend",
+      "label": "dashboard",
+      "sublabel": "单页 HTML（fetch 渲染）",
+      "pos": [
+        400,
+        380
+      ],
+      "size": [
+        190,
+        70
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "mw-reg",
+      "from": "mw",
+      "to": "reg",
+      "label": "Observe",
+      "variant": "emphasis"
+    },
+    {
+      "id": "reg-metrics",
+      "from": "reg",
+      "to": "metrics",
+      "label": "文本渲染",
+      "variant": "emphasis"
+    },
+    {
+      "id": "reg-slow",
+      "from": "reg",
+      "to": "slow",
+      "label": "留档",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "直方图的诚实声明",
+      "items": [
+        "P99 是桶内插值的估计值（非精确值）",
+        "99 个值 ≤0.1s → P99 估计 ≈0.1s（真实长尾 0.9s 在最高桶）"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "踩坑记录",
+      "items": [
+        "中间件双层包裹 → 同一请求计两次（测试抓出）",
+        "自实现 /metrics 文本格式 = 讲清 Prometheus 每一行的含义"
+      ]
+    }
+  ]
+}

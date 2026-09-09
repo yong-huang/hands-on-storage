@@ -1,0 +1,143 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "块校验与 Scrub：磁盘会撒谎",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/06_scrub/images/scrub_flow.html"
+  },
+  "lanes": [
+    {
+      "id": "data",
+      "label": "数据路径"
+    },
+    {
+      "id": "fault",
+      "label": "静默故障",
+      "variant": "exception"
+    },
+    {
+      "id": "audit",
+      "label": "校验与巡检"
+    }
+  ],
+  "mainPath": [
+    "put",
+    "store",
+    "rot",
+    "get",
+    "verify",
+    "scrub"
+  ],
+  "nodes": [
+    {
+      "id": "put",
+      "lane": "data",
+      "col": 0,
+      "type": "backend",
+      "label": "写入对象",
+      "sublabel": "数据 + Manifest 分存",
+      "width": 136
+    },
+    {
+      "id": "store",
+      "lane": "data",
+      "col": 1,
+      "type": "database",
+      "label": "bitcask 落盘",
+      "sublabel": "帧 CRC 第一层",
+      "width": 136
+    },
+    {
+      "id": "rot",
+      "lane": "fault",
+      "col": 2,
+      "type": "security",
+      "label": "bit rot",
+      "sublabel": "1 bit 静默翻转",
+      "width": 136
+    },
+    {
+      "id": "get",
+      "lane": "data",
+      "col": 3,
+      "type": "backend",
+      "label": "读回",
+      "sublabel": "帧 CRC 拦截坏记录",
+      "width": 136
+    },
+    {
+      "id": "verify",
+      "lane": "audit",
+      "col": 4,
+      "type": "backend",
+      "label": "逐块核对",
+      "sublabel": "4KiB 块 CRC32C",
+      "width": 136
+    },
+    {
+      "id": "scrub",
+      "lane": "audit",
+      "col": 5,
+      "type": "database",
+      "label": "Scrub 巡检",
+      "sublabel": "坏对象清单 → 修复系统",
+      "width": 136
+    }
+  ],
+  "edges": [
+    {
+      "id": "put-store",
+      "from": "put",
+      "to": "store",
+      "variant": "default"
+    },
+    {
+      "id": "store-rot",
+      "from": "store",
+      "to": "rot",
+      "label": "设备不报错",
+      "variant": "security"
+    },
+    {
+      "id": "rot-get",
+      "from": "rot",
+      "to": "get",
+      "label": "读到即拦",
+      "variant": "emphasis"
+    },
+    {
+      "id": "get-verify",
+      "from": "get",
+      "to": "verify",
+      "label": "端到端校验",
+      "variant": "default"
+    },
+    {
+      "id": "verify-scrub",
+      "from": "verify",
+      "to": "scrub",
+      "label": "巡检：500 扫出 1 坏",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "两层校验各司其职",
+      "items": [
+        "帧 CRC：这条记录读出来对不对（存储层）",
+        "块 Manifest：整个对象完不完整、坏在第几块（端到端，随对象搬家）"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "隔离性（实测）",
+      "items": [
+        "翻转 1 bit：500 个对象只有 1 个中招",
+        "其余 499 个照常可读——损坏不扩散"
+      ]
+    }
+  ]
+}

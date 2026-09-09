@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Bitcask：内存索引 + 追加日志",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/03_bitcask/images/bitcask_layout.html"
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "调用方",
+      "sublabel": "Put / Get / Delete",
+      "pos": [
+        40,
+        200
+      ],
+      "size": [
+        150,
+        70
+      ]
+    },
+    {
+      "id": "db",
+      "type": "backend",
+      "label": "bitcask DB",
+      "sublabel": "bitcask.Open(dir)",
+      "pos": [
+        270,
+        200
+      ],
+      "size": [
+        160,
+        76
+      ]
+    },
+    {
+      "id": "index",
+      "type": "database",
+      "label": "内存索引",
+      "sublabel": "key → (段,偏移,帧长)",
+      "pos": [
+        560,
+        56
+      ],
+      "size": [
+        180,
+        76
+      ],
+      "tag": "全量驻留内存"
+    },
+    {
+      "id": "wal",
+      "type": "database",
+      "label": "WAL 数据段",
+      "sublabel": "seg-000001.wal …",
+      "pos": [
+        560,
+        200
+      ],
+      "size": [
+        180,
+        76
+      ],
+      "tag": "追加只写 · 逐帧 CRC"
+    },
+    {
+      "id": "hint",
+      "type": "database",
+      "label": "hint 文件",
+      "sublabel": "活 key 位置清单",
+      "pos": [
+        560,
+        356
+      ],
+      "size": [
+        180,
+        76
+      ],
+      "tag": "≈数据量 1/13"
+    },
+    {
+      "id": "recover",
+      "type": "backend",
+      "label": "重放恢复",
+      "sublabel": "启动时重建索引",
+      "pos": [
+        840,
+        200
+      ],
+      "size": [
+        170,
+        76
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "内存",
+      "wraps": [
+        "index"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "磁盘：bitcask 数据目录",
+      "wraps": [
+        "wal",
+        "hint"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "client-db",
+      "from": "client",
+      "to": "db",
+      "label": "KV 读写",
+      "variant": "emphasis"
+    },
+    {
+      "id": "db-index",
+      "from": "db",
+      "to": "index",
+      "label": "Put 更新 · Get 查址",
+      "labelDy": -26
+    },
+    {
+      "id": "db-wal",
+      "from": "db",
+      "to": "wal",
+      "label": "追加记录 · 定点读",
+      "variant": "emphasis",
+      "labelDy": 16
+    },
+    {
+      "id": "wal-hint",
+      "from": "wal",
+      "to": "hint",
+      "label": "段定稿时生成",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 24
+    },
+    {
+      "id": "recover-hint",
+      "from": "recover",
+      "to": "hint",
+      "label": "优先吃 hint（快 7.8 倍）",
+      "variant": "emphasis"
+    },
+    {
+      "id": "recover-wal",
+      "from": "recover",
+      "to": "wal",
+      "label": "无 hint 则全量重放",
+      "variant": "dashed",
+      "fromSide": "left",
+      "toSide": "right"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "三条 O(1) 路径",
+      "items": [
+        "写：追加一帧 + 更新一个内存指针",
+        "读：查索引 → 一次定点读盘 + CRC",
+        "删：追加墓碑，旧记录变死字节（实验 04 回收）"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "恢复与损坏（实测）",
+      "items": [
+        "hint 恢复 9.7ms vs 全量扫描 76ms（10 万 key）",
+        "bit rot 只影响单条：坏记录报错，相邻数据照常读"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Failover 时间线：从 kill -9 到写恢复",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/13_failover_drill/images/failover_timeline.html"
+  },
+  "lanes": [
+    { "id": "chaos", "label": "演练器" },
+    { "id": "cluster", "label": "Raft 集群" },
+    { "id": "client", "label": "客户端" }
+  ],
+  "mainPath": ["confirm", "kill", "reject", "elect", "resume", "revive"],
+  "nodes": [
+    { "id": "confirm", "lane": "chaos", "col": 0, "type": "external", "label": "确认写 1 条", "sublabel": "记入台账", "width": 136 },
+    { "id": "kill", "lane": "chaos", "col": 1, "type": "security", "label": "kill -9 leader", "sublabel": "真进程真信号", "width": 136 },
+    { "id": "reject", "lane": "client", "col": 2, "type": "security", "label": "写被拒/超时", "sublabel": "不可用窗口开始", "width": 136 },
+    { "id": "elect", "lane": "cluster", "col": 3, "type": "backend", "label": "选举新 leader", "sublabel": "选举超时决定 RTO", "width": 136 },
+    { "id": "resume", "lane": "client", "col": 4, "type": "database", "label": "重试成功", "sublabel": "窗口结束 = RTO", "width": 136 },
+    { "id": "revive", "lane": "chaos", "col": 5, "type": "backend", "label": "复活被杀节点", "sublabel": "原命令原端口归队", "width": 136 }
+  ],
+  "edges": [
+    { "id": "confirm-kill", "from": "confirm", "to": "kill", "variant": "default" },
+    { "id": "kill-reject", "from": "kill", "to": "reject", "label": "窗口开始计时", "variant": "security" },
+    { "id": "reject-elect", "from": "reject", "to": "elect", "variant": "default" },
+    { "id": "elect-resume", "from": "elect", "to": "resume", "label": "实测 0.7~1.5s", "variant": "emphasis" },
+    { "id": "resume-revive", "from": "resume", "to": "revive", "label": "全量对账 RPO=0", "variant": "default" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "三个可验收的数字", "items": [
+      "RPO = 0：kill 前确认的写，对账一条不丢",
+      "RTO ≤ 上限：客户端重试窗口实测 0.7~1.5s",
+      "少数派：1/3 存活时写被拒、读仍可用"
+    ] },
+    { "dot": "rose", "title": "为什么每轮要复活节点", "items": [
+      "kill 不复活 → 集群永久减员，第二轮就打穿多数派",
+      "维护故障注入的前提条件是混沌工程基本功"
+    ] }
+  ]
+}

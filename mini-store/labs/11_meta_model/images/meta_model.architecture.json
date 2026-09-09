@@ -1,0 +1,170 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "元数据模型：命令是输入，重放是恢复",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/11_meta_model/images/meta_model.html"
+  },
+  "components": [
+    {
+      "id": "cmd",
+      "type": "external",
+      "label": "Command",
+      "sublabel": "create_bucket 等 4 种",
+      "pos": [
+        40,
+        200
+      ],
+      "size": [
+        170,
+        76
+      ]
+    },
+    {
+      "id": "wal",
+      "type": "database",
+      "label": "WAL 命令日志",
+      "sublabel": "先落日志（fsync）",
+      "pos": [
+        300,
+        200
+      ],
+      "size": [
+        170,
+        76
+      ],
+      "tag": "项目 11 的持久化"
+    },
+    {
+      "id": "apply",
+      "type": "backend",
+      "label": "ApplyCommand",
+      "sublabel": "唯一状态转移函数",
+      "pos": [
+        560,
+        200
+      ],
+      "size": [
+        180,
+        80
+      ],
+      "tag": "确定性：不用时钟/随机"
+    },
+    {
+      "id": "model",
+      "type": "database",
+      "label": "内存模型",
+      "sublabel": "bucket / object→chunks",
+      "pos": [
+        840,
+        200
+      ],
+      "size": [
+        180,
+        80
+      ]
+    },
+    {
+      "id": "writing",
+      "type": "database",
+      "label": "WRITING",
+      "sublabel": "分片在途·对象不可见",
+      "pos": [
+        620,
+        60
+      ],
+      "size": [
+        170,
+        66
+      ]
+    },
+    {
+      "id": "orphan",
+      "type": "security",
+      "label": "ORPHAN",
+      "sublabel": "无引用 → GC 猎物",
+      "pos": [
+        620,
+        340
+      ],
+      "size": [
+        170,
+        66
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "chunk 状态机（项目 24 GC 的对象）",
+      "wraps": [
+        "writing",
+        "orphan"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "cmd-wal",
+      "from": "cmd",
+      "to": "wal",
+      "label": "追加命令",
+      "variant": "emphasis"
+    },
+    {
+      "id": "wal-apply",
+      "from": "wal",
+      "to": "apply",
+      "label": "重放 = 恢复",
+      "variant": "emphasis"
+    },
+    {
+      "id": "apply-model",
+      "from": "apply",
+      "to": "model",
+      "label": "计数器分配 id"
+    },
+    {
+      "id": "writing-apply",
+      "from": "writing",
+      "to": "apply",
+      "label": "commit → COMMITTED",
+      "variant": "dashed",
+      "fromSide": "left",
+      "toSide": "top",
+      "labelAt": [
+        470,
+        60
+      ]
+    },
+    {
+      "id": "orphan-apply",
+      "from": "orphan",
+      "to": "apply",
+      "label": "删除后残留",
+      "variant": "dashed",
+      "fromSide": "left",
+      "toSide": "bottom"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "一条路径的价值",
+      "items": [
+        "运行时写入与启动恢复共用 applyOp——绝无第二套逻辑",
+        "项目 12 只换日志载体：WAL → Raft 日志，模型零改动"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "验收实测",
+      "items": [
+        "100 对象 + 墓碑 + 版本计数器，重启后逐一对上",
+        "坏命令日志：宁可拒绝启动，不带病上岗"
+      ]
+    }
+  ]
+}

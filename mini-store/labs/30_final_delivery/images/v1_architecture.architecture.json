@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "mini-store v1.0：三层架构全景",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/30_final_delivery/images/v1_architecture.html"
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "客户端",
+      "sublabel": "aws cli / SDK / curl",
+      "pos": [
+        40,
+        220
+      ],
+      "size": [
+        150,
+        70
+      ]
+    },
+    {
+      "id": "meta",
+      "type": "backend",
+      "label": "Meta ×3（Raft）",
+      "sublabel": "放置决策·成员视图",
+      "pos": [
+        350,
+        220
+      ],
+      "size": [
+        200,
+        80
+      ],
+      "tag": "RTO≈1s"
+    },
+    {
+      "id": "c1",
+      "type": "backend",
+      "label": "Chunk 1",
+      "sublabel": "bitcask + 协调器",
+      "pos": [
+        680,
+        60
+      ],
+      "size": [
+        180,
+        70
+      ]
+    },
+    {
+      "id": "c2",
+      "type": "backend",
+      "label": "Chunk 2",
+      "sublabel": "副本 / EC 分片",
+      "pos": [
+        680,
+        220
+      ],
+      "size": [
+        180,
+        70
+      ]
+    },
+    {
+      "id": "c3",
+      "type": "backend",
+      "label": "Chunk 3",
+      "sublabel": "GC·补齐·再平衡",
+      "pos": [
+        680,
+        380
+      ],
+      "size": [
+        180,
+        70
+      ]
+    },
+    {
+      "id": "dash",
+      "type": "frontend",
+      "label": "Dashboard",
+      "sublabel": "/metrics 单页渲染",
+      "pos": [
+        970,
+        220
+      ],
+      "size": [
+        170,
+        70
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "数据面（自愈：补齐 / 再平衡 / GC）",
+      "wraps": [
+        "c1",
+        "c2",
+        "c3"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "client-meta",
+      "from": "client",
+      "to": "meta",
+      "label": "alloc / lookup",
+      "variant": "emphasis"
+    },
+    {
+      "id": "client-c2",
+      "from": "client",
+      "to": "c2",
+      "label": "S3 / 对象 API",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "left",
+      "labelAt": [
+        420,
+        388
+      ]
+    },
+    {
+      "id": "meta-c1",
+      "from": "meta",
+      "to": "c1",
+      "label": "注册 / 心跳 / 下发",
+      "variant": "default"
+    },
+    {
+      "id": "c1-c2",
+      "from": "c1",
+      "to": "c2",
+      "label": "副本同步",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 24
+    },
+    {
+      "id": "c2-c3",
+      "from": "c2",
+      "to": "c3",
+      "label": "EC 分片",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 24
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "交付验收（真机）",
+      "items": [
+        "六项端到端验收全绿",
+        "混沌演练：RPO=0 / 读 100% / 写 ≥95%",
+        "S3 网关：aws cli 全链路 + 20MB multipart"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "30 个实验的骨架",
+      "items": [
+        "崩溃一致性 → 冗余 → 共识 → 路径 → 自愈 → 交付",
+        "每个设计决策都能对照 GFS/MinIO/Ceph 讲出为什么"
+      ]
+    }
+  ]
+}

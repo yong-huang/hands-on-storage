@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "ministored 单机模式：确认即持久",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/05_single_store/images/ministored_single.html"
+  },
+  "components": [
+    {
+      "id": "curl",
+      "type": "external",
+      "label": "curl / 客户端",
+      "sublabel": "HTTP PUT/GET/DELETE",
+      "pos": [
+        40,
+        220
+      ],
+      "size": [
+        160,
+        70
+      ]
+    },
+    {
+      "id": "http",
+      "type": "backend",
+      "label": "ministored",
+      "sublabel": "HTTP :19100 · single 模式",
+      "pos": [
+        290,
+        220
+      ],
+      "size": [
+        170,
+        80
+      ],
+      "tag": "/objects/{key}"
+    },
+    {
+      "id": "engine",
+      "type": "backend",
+      "label": "bitcask",
+      "sublabel": "SyncEach=true",
+      "pos": [
+        550,
+        220
+      ],
+      "size": [
+        160,
+        80
+      ],
+      "tag": "确认即持久"
+    },
+    {
+      "id": "wal",
+      "type": "database",
+      "label": "WAL 数据段",
+      "sublabel": "seg-XXXXXX.wal",
+      "pos": [
+        800,
+        220
+      ],
+      "size": [
+        170,
+        80
+      ],
+      "tag": "fsync 返回才回 200"
+    },
+    {
+      "id": "kill",
+      "type": "security",
+      "label": "kill -9 / 断电",
+      "sublabel": "任意时刻",
+      "pos": [
+        550,
+        400
+      ],
+      "size": [
+        160,
+        70
+      ]
+    },
+    {
+      "id": "replay",
+      "type": "backend",
+      "label": "重启重放",
+      "sublabel": "重放·坏尾截断·重建索引",
+      "pos": [
+        800,
+        400
+      ],
+      "size": [
+        170,
+        70
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "进程：ministored",
+      "wraps": [
+        "http",
+        "engine"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "磁盘：数据目录",
+      "wraps": [
+        "wal"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "curl-http",
+      "from": "curl",
+      "to": "http",
+      "label": "PUT obj-0150",
+      "variant": "emphasis"
+    },
+    {
+      "id": "http-engine",
+      "from": "http",
+      "to": "engine",
+      "label": "Put(key, body)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "engine-wal",
+      "from": "engine",
+      "to": "wal",
+      "label": "追加帧 + fsync",
+      "variant": "emphasis"
+    },
+    {
+      "id": "kill-engine",
+      "from": "kill",
+      "to": "engine",
+      "label": "进程蒸发（页缓存不丢）",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "wal-replay",
+      "from": "wal",
+      "to": "replay",
+      "label": "逐帧重放",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 24
+    },
+    {
+      "id": "replay-engine",
+      "from": "replay",
+      "to": "engine",
+      "label": "索引重建完成",
+      "variant": "dashed",
+      "fromSide": "left",
+      "toSide": "right"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "验收不变量（kill -9 压测）",
+      "items": [
+        "已确认（回过 200）：150/150 完好 —— RPO=0",
+        "未确认（在途 10 个）：要么完整存在，要么不存在",
+        "半个对象不存在：WAL 帧原子性兜底"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "代价与未来",
+      "items": [
+        "每笔写一次 fsync：实验 01 的单价 × 每笔写",
+        "盘坏全没 / 机器挂全停 → 多副本（08）与 Raft 元数据（12）"
+      ]
+    }
+  ]
+}

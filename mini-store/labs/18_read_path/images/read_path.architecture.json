@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "智能读路径：坏副本面前，客户端无感",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/18_read_path/images/read_path.html"
+  },
+  "components": [
+    {
+      "id": "rp",
+      "type": "backend",
+      "label": "ReadPath",
+      "sublabel": "轮询起点 + 选择循环",
+      "pos": [
+        40,
+        200
+      ],
+      "size": [
+        180,
+        80
+      ]
+    },
+    {
+      "id": "r1",
+      "type": "database",
+      "label": "replica-1",
+      "sublabel": "CRC 通过 → 采用",
+      "pos": [
+        330,
+        60
+      ],
+      "size": [
+        180,
+        70
+      ]
+    },
+    {
+      "id": "r2",
+      "type": "security",
+      "label": "replica-2",
+      "sublabel": "CRC 失败 → 静默换下一个",
+      "pos": [
+        330,
+        200
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "bit rot"
+    },
+    {
+      "id": "r3",
+      "type": "database",
+      "label": "replica-3",
+      "sublabel": "版本过旧 → 跳过",
+      "pos": [
+        330,
+        340
+      ],
+      "size": [
+        190,
+        70
+      ]
+    },
+    {
+      "id": "stats",
+      "type": "database",
+      "label": "读放大统计",
+      "sublabel": "尝试/成功 = 1.2",
+      "pos": [
+        620,
+        200
+      ],
+      "size": [
+        180,
+        76
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "客户端视角：永远拿到校验过的正确数据",
+      "wraps": [
+        "r1",
+        "r2",
+        "r3"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "rp-r1",
+      "from": "rp",
+      "to": "r1",
+      "label": "轮询起点分摊负载",
+      "variant": "emphasis"
+    },
+    {
+      "id": "rp-r2",
+      "from": "rp",
+      "to": "r2",
+      "label": "坏值 → 换下一个",
+      "labelAt": [
+        200,
+        340
+      ]
+    },
+    {
+      "id": "rp-r3",
+      "from": "rp",
+      "to": "r3",
+      "label": "旧 epoch → 跳过",
+      "variant": "dashed",
+      "labelAt": [
+        230,
+        392
+      ]
+    },
+    {
+      "id": "repair",
+      "from": "rp",
+      "to": "r2",
+      "label": "读修复：同版本覆盖",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "bottom",
+      "labelDy": 40,
+      "labelAt": [
+        700,
+        300
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "实测",
+      "items": [
+        "健康集群读放大 1.00（零浪费）",
+        "砸坏一个副本：连续 5 次读全部正确，客户端无感"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "两个真 bug（测试抓出来的）",
+      "items": [
+        "副本共享 value 底层数组 → 一个坏全坏（物理隔离是冗余的意义）",
+        "读修复被\"只接受更大版本\"挡住 → 需要 repairPut 同版本可信覆盖"
+      ]
+    }
+  ]
+}

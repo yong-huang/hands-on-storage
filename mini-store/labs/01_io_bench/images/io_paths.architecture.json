@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "一次 write() 的三条路：none / fdatasync / fsync",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/01_io_bench/images/io_paths.html"
+  },
+  "components": [
+    {
+      "id": "bench",
+      "type": "external",
+      "label": "bench-io",
+      "sublabel": "顺序写 1MB × 1000",
+      "pos": [
+        150,
+        200
+      ],
+      "size": [
+        150,
+        70
+      ]
+    },
+    {
+      "id": "write",
+      "type": "backend",
+      "label": "write(2)",
+      "sublabel": "系统调用",
+      "pos": [
+        410,
+        200
+      ],
+      "size": [
+        130,
+        66
+      ]
+    },
+    {
+      "id": "fsync",
+      "type": "backend",
+      "label": "fsync(2)",
+      "sublabel": "fdatasync(2)",
+      "pos": [
+        410,
+        70
+      ],
+      "size": [
+        130,
+        66
+      ],
+      "tag": "显式调用"
+    },
+    {
+      "id": "cache",
+      "type": "database",
+      "label": "Page Cache",
+      "sublabel": "内核脏页",
+      "pos": [
+        660,
+        200
+      ],
+      "size": [
+        160,
+        76
+      ],
+      "tag": "none 模式止步于此"
+    },
+    {
+      "id": "disk",
+      "type": "database",
+      "label": "SSD 盘",
+      "sublabel": "APFS / NVMe",
+      "pos": [
+        910,
+        200
+      ],
+      "size": [
+        150,
+        76
+      ],
+      "tag": "断电后数据只剩这里"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "用户态",
+      "wraps": [
+        "bench"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "内核态",
+      "wraps": [
+        "write",
+        "fsync",
+        "cache"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "硬件",
+      "wraps": [
+        "disk"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "bench-write",
+      "from": "bench",
+      "to": "write",
+      "label": "write()",
+      "variant": "emphasis"
+    },
+    {
+      "id": "bench-fsync",
+      "from": "bench",
+      "to": "fsync",
+      "label": "需要持久时才调",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "write-cache",
+      "from": "write",
+      "to": "cache",
+      "label": "拷入脏页即返回",
+      "labelDx": -42,
+      "labelDy": 45
+    },
+    {
+      "id": "fsync-cache",
+      "from": "fsync",
+      "to": "cache",
+      "label": "强制刷脏页",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "cache-disk",
+      "from": "cache",
+      "to": "disk",
+      "label": "落盘（强制或惰性）",
+      "variant": "dashed",
+      "labelAt": [
+        865,
+        296
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "三种持久化级别",
+      "items": [
+        "none：数据到 Page Cache 为止，write 返回极快",
+        "fdatasync：强制刷数据（Linux 尽量免元数据）",
+        "fsync：数据 + 元数据全部落盘才算完成"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "代价实测（1MB × 1000，Apple SSD）",
+      "items": [
+        "none 7824 MB/s · 平均 0.13ms",
+        "fsync 258 MB/s · 平均 3.9ms —— 相差 30 倍",
+        "差距 = page cache 垫的钱：kill -9 丢不了，断电全丢"
+      ]
+    }
+  ]
+}

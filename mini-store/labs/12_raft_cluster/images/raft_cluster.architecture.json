@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Raft 元数据集群：三本账，永远一致",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/12_raft_cluster/images/raft_cluster.html"
+  },
+  "components": [
+    { "id": "client", "type": "external", "label": "client", "sublabel": "元数据命令", "pos": [40, 210], "size": [140, 70] },
+    { "id": "leader", "type": "backend", "label": "meta leader", "sublabel": "接受写 · 复制日志", "pos": [280, 210], "size": [180, 80], "tag": "term 2" },
+    { "id": "f1", "type": "database", "label": "meta follower-1", "sublabel": "FSM = meta.Model", "pos": [570, 90], "size": [190, 76] },
+    { "id": "f2", "type": "database", "label": "meta follower-2", "sublabel": "FSM = meta.Model", "pos": [570, 330], "size": [190, 76] },
+    { "id": "bolt", "type": "database", "label": "raft 日志 + 快照", "sublabel": "raft-boltdb 持久化", "pos": [870, 210], "size": [180, 76], "tag": "重启不丢" }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Raft 复制组（多数派提交）", "wraps": ["leader", "f1", "f2"] }
+  ],
+  "connections": [
+    { "id": "client-leader", "from": "client", "to": "leader", "label": "Apply(cmd)", "variant": "emphasis" },
+    { "id": "log-f1", "from": "leader", "to": "f1", "label": "AppendEntries", "variant": "emphasis", "fromSide": "top", "toSide": "bottom" },
+    { "id": "log-f2", "from": "leader", "to": "f2", "label": "AppendEntries", "variant": "emphasis", "fromSide": "bottom", "toSide": "top" },
+    { "id": "f1-bolt", "from": "f1", "to": "bolt", "label": "提交后异步应用", "variant": "dashed" },
+    { "id": "leader-bolt", "from": "leader", "to": "bolt", "label": "多数派落盘才返回", "variant": "dashed", "fromSide": "right", "toSide": "top" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "三条硬保证（实测）", "items": [
+      "写安全：多数派确认才返回，单节点死亡 RPO=0",
+      "状态一致：同序重放同一命令日志（确定性 ApplyCommand）",
+      "failover：kill leader 后 RTO ≈ 0.7~1.5s"
+    ] },
+    { "dot": "rose", "title": "提交 ≠ 全员已应用", "items": [
+      "多数派提交后 follower 的 FSM 异步追平（毫秒级）",
+      "读 follower 有短暂陈旧窗口——元数据场景可容忍"
+    ] }
+  ]
+}

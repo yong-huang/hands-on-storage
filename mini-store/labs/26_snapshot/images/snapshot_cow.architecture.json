@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "快照 COW：内容寻址 + 索引冻结",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/26_snapshot/images/snapshot_cow.html"
+  },
+  "components": [
+    {
+      "id": "idx",
+      "type": "database",
+      "label": "当前索引",
+      "sublabel": "key → sha（指向\"现在\"）",
+      "pos": [
+        40,
+        210
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "snap",
+      "type": "database",
+      "label": "快照清单",
+      "sublabel": "冻结的索引副本",
+      "pos": [
+        40,
+        380
+      ],
+      "size": [
+        180,
+        76
+      ],
+      "tag": "零数据复制"
+    },
+    {
+      "id": "chunks",
+      "type": "database",
+      "label": "不可变 chunk 库",
+      "sublabel": "c:SHA-256（内容寻址）",
+      "pos": [
+        330,
+        290
+      ],
+      "size": [
+        220,
+        80
+      ],
+      "tag": "全局去重"
+    },
+    {
+      "id": "gc",
+      "type": "security",
+      "label": "GC（实验 24）",
+      "sublabel": "引用归零才物理回收",
+      "pos": [
+        640,
+        290
+      ],
+      "size": [
+        190,
+        76
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "数据不可变：改内容 = 写新块",
+      "wraps": [
+        "chunks"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "idx-chunks",
+      "from": "idx",
+      "to": "chunks",
+      "label": "索引翻转",
+      "variant": "emphasis",
+      "labelDy": 30
+    },
+    {
+      "id": "snap-chunks",
+      "from": "snap",
+      "to": "chunks",
+      "label": "快照读旧值",
+      "variant": "emphasis",
+      "labelDy": 30
+    },
+    {
+      "id": "gc-chunks",
+      "from": "gc",
+      "to": "chunks",
+      "label": "引用归零 → 清算",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "实测（10 对象）",
+      "items": [
+        "快照后覆盖 1 + 删除 1 + 新增 1 → chunk 只增 2",
+        "快照读：10 个旧值全部原样可读（含被删对象）"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "回滚",
+      "items": [
+        "回滚 = 清单重放进索引（O(对象数) 元数据操作）",
+        "二次回滚结果一致——快照本身不可变"
+      ]
+    }
+  ]
+}

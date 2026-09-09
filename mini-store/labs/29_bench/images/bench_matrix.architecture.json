@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "性能基准：fsync 主导写上限",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/29_bench/images/bench_matrix.html"
+  },
+  "components": [
+    {
+      "id": "sync",
+      "type": "database",
+      "label": "write-sync",
+      "sublabel": "逐笔 fsync（确认即持久）",
+      "pos": [
+        40,
+        60
+      ],
+      "size": [
+        210,
+        76
+      ],
+      "tag": "281 IOPS"
+    },
+    {
+      "id": "nosync",
+      "type": "database",
+      "label": "write-nosync",
+      "sublabel": "组提交风格（崩溃窗口大）",
+      "pos": [
+        40,
+        200
+      ],
+      "size": [
+        210,
+        76
+      ],
+      "tag": "216k IOPS"
+    },
+    {
+      "id": "read",
+      "type": "database",
+      "label": "read-4KB",
+      "sublabel": "内存索引 + 定点读",
+      "pos": [
+        340,
+        60
+      ],
+      "size": [
+        210,
+        76
+      ],
+      "tag": "554k IOPS"
+    }
+  ],
+  "connections": [
+    {
+      "id": "sync-gap",
+      "from": "sync",
+      "to": "nosync",
+      "label": "差 770 倍",
+      "variant": "security",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 24
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "矩阵结论（4KB/1MB × c1/c8）",
+      "items": [
+        "fsync 主导写上限：并发 1→8 对 sync 无帮助",
+        "1MB 大块摊薄 fsync：sync 模式 MB/s 提升 220 倍",
+        "读路径兑现 bitcask 承诺：4KB 读 55 万 IOPS"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "优化杠杆",
+      "items": [
+        "组提交 = 写路径最大的优化（向 nosync 靠拢）",
+        "崩溃窗口 = 攒批间隔——用延迟换吞吐的经典取舍"
+      ]
+    }
+  ]
+}

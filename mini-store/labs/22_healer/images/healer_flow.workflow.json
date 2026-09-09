@@ -1,0 +1,120 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "副本补齐：从 Down 事件到数据恢复",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/22_healer/images/healer_flow.html"
+  },
+  "lanes": [
+    {
+      "id": "sense",
+      "label": "感知与计划"
+    },
+    {
+      "id": "exec",
+      "label": "限速执行"
+    }
+  ],
+  "mainPath": [
+    "event",
+    "plan",
+    "sort",
+    "move",
+    "progress"
+  ],
+  "nodes": [
+    {
+      "id": "event",
+      "lane": "sense",
+      "col": 0,
+      "type": "security",
+      "label": "Down 事件",
+      "sublabel": "n3 死亡",
+      "width": 140
+    },
+    {
+      "id": "plan",
+      "lane": "sense",
+      "col": 1,
+      "type": "backend",
+      "label": "差集计划",
+      "sublabel": "缺副本对象 → 任务",
+      "width": 140
+    },
+    {
+      "id": "sort",
+      "lane": "sense",
+      "col": 2,
+      "type": "backend",
+      "label": "优先级排序",
+      "sublabel": "0 副本最优先",
+      "width": 140
+    },
+    {
+      "id": "move",
+      "lane": "exec",
+      "col": 3,
+      "type": "database",
+      "label": "限速搬迁",
+      "sublabel": "任务间隔 + stop 可取消",
+      "width": 140
+    },
+    {
+      "id": "progress",
+      "lane": "exec",
+      "col": 4,
+      "type": "database",
+      "label": "进度上报",
+      "sublabel": "Done/Failed 原子计数",
+      "width": 140
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "event",
+      "to": "plan",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e2",
+      "from": "plan",
+      "to": "sort",
+      "label": "确定性排序",
+      "variant": "default"
+    },
+    {
+      "id": "e3",
+      "from": "sort",
+      "to": "move",
+      "label": "防同点选目标",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e4",
+      "from": "move",
+      "to": "progress",
+      "variant": "default"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "实测",
+      "items": [
+        "n3 死亡 → 2 个补齐任务（obj-b/obj-c），目标不与存活副本同点",
+        "限速 50ms/任务：2 任务耗时 101ms，取消时完成 2/50"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "优先级",
+      "items": [
+        "缺副本数 = RF - 存活数：0 副本最优先（离丢失最近）",
+        "确定性排序：多副本元数据各自算出的计划一致"
+      ]
+    }
+  ]
+}

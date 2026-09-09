@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "GFS 流水线写：数据沿链流动",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/17_pipeline_write/images/pipeline_write.html"
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "client",
+      "sublabel": "只发一份",
+      "pos": [
+        40,
+        190
+      ],
+      "size": [
+        140,
+        70
+      ]
+    },
+    {
+      "id": "p",
+      "type": "backend",
+      "label": "primary",
+      "sublabel": "本地写 + 转发",
+      "pos": [
+        270,
+        190
+      ],
+      "size": [
+        170,
+        76
+      ]
+    },
+    {
+      "id": "s1",
+      "type": "backend",
+      "label": "secondary-1",
+      "sublabel": "本地写 + 转发",
+      "pos": [
+        530,
+        190
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "s2",
+      "type": "backend",
+      "label": "secondary-2",
+      "sublabel": "链尾：ack 回流",
+      "pos": [
+        800,
+        190
+      ],
+      "size": [
+        180,
+        76
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "三条链路并行忙碌（有界在途 4 chunk）",
+      "wraps": [
+        "p",
+        "s1",
+        "s2"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "client-p",
+      "from": "client",
+      "to": "p",
+      "label": "chunk 流（一次）",
+      "variant": "emphasis"
+    },
+    {
+      "id": "p-s1",
+      "from": "p",
+      "to": "s1",
+      "label": "边收边转发",
+      "variant": "emphasis"
+    },
+    {
+      "id": "s1-s2",
+      "from": "s1",
+      "to": "s2",
+      "label": "边收边转发",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ack",
+      "from": "s2",
+      "to": "client",
+      "label": "ack 沿链回流（下游确认上游才确认）",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "top"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "实测：16MB × 3 副本（30ms/MB 链路时延）",
+      "items": [
+        "串行 1.55s vs 流水线 0.39s —— 加速 3.98x",
+        "client 上行从 3× 降到 1×，三条链路并行忙碌"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "失败语义",
+      "items": [
+        "链断 → 明确报错，绝不产生\"客户端以为成功\"的半写",
+        "已写副本带新版本：下次写在其上继续，不回退"
+      ]
+    }
+  ]
+}

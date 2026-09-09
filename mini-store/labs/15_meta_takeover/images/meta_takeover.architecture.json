@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "元数据接管：直连 vs 接管（A/B）",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/15_meta_takeover/images/meta_takeover.html"
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "client",
+      "sublabel": "1000 对象负载",
+      "pos": [
+        40,
+        90
+      ],
+      "size": [
+        140,
+        70
+      ]
+    },
+    {
+      "id": "meta",
+      "type": "backend",
+      "label": "Raft 元数据",
+      "sublabel": "register / alloc / lookup",
+      "pos": [
+        40,
+        330
+      ],
+      "size": [
+        200,
+        80
+      ],
+      "tag": "放置决策权威"
+    },
+    {
+      "id": "c1",
+      "type": "backend",
+      "label": "chunk node1",
+      "sublabel": "协调器 + bitcask",
+      "pos": [
+        600,
+        70
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "c2",
+      "type": "backend",
+      "label": "chunk node2",
+      "sublabel": "放置缓存兜底",
+      "pos": [
+        600,
+        210
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "副本防同点"
+    },
+    {
+      "id": "c3",
+      "type": "backend",
+      "label": "chunk node3",
+      "sublabel": "副本 / EC 分片",
+      "pos": [
+        600,
+        350
+      ],
+      "size": [
+        190,
+        76
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "数据面（元数据挂掉后读不受影响）",
+      "wraps": [
+        "c1",
+        "c2",
+        "c3"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "client-meta",
+      "from": "client",
+      "to": "meta",
+      "label": "alloc：对象放哪？",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "meta-c1",
+      "from": "meta",
+      "to": "c1",
+      "label": "下发节点 id",
+      "variant": "emphasis",
+      "fromSide": "top",
+      "toSide": "left"
+    },
+    {
+      "id": "c1-c2",
+      "from": "c1",
+      "to": "c2",
+      "label": "副本同步",
+      "variant": "default",
+      "labelAt": [
+        520,
+        250
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "A/B 回归（各 1000 对象）",
+      "items": [
+        "A 直连（本地环）：1000 对象 0 失败",
+        "B 接管（元数据下发）：1000 对象 0 失败",
+        "B 组放置映射记录在 Raft 状态机，防同点校验通过"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "kill 元数据的退化语义",
+      "items": [
+        "读不受影响：放置缓存兜底，数据面独立",
+        "新写被拒：放置无权威，宁可拒绝不拍脑袋",
+        "真集群窗口 = failover RTO（实验 13 实测 ≈1s）"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "自愈演练：45s 真机轰击",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/25_drill/images/drill_timeline.html"
+  },
+  "lanes": [
+    {
+      "id": "chaos",
+      "label": "故障注入"
+    },
+    {
+      "id": "load",
+      "label": "持续负载"
+    },
+    {
+      "id": "verify",
+      "label": "指标验收"
+    }
+  ],
+  "mainPath": [
+    "start",
+    "kill",
+    "load",
+    "report"
+  ],
+  "nodes": [
+    {
+      "id": "start",
+      "lane": "chaos",
+      "col": 0,
+      "type": "backend",
+      "label": "起 3 节点集群",
+      "sublabel": "rf=2 · 种子 42",
+      "width": 140
+    },
+    {
+      "id": "kill",
+      "lane": "chaos",
+      "col": 1,
+      "type": "security",
+      "label": "kill -9 node1",
+      "sublabel": "25s 后自动复活",
+      "width": 140
+    },
+    {
+      "id": "load",
+      "lane": "load",
+      "col": 2,
+      "type": "database",
+      "label": "持续读写",
+      "sublabel": "值尾带 SHA 自校验",
+      "width": 140
+    },
+    {
+      "id": "revive",
+      "lane": "chaos",
+      "col": 3,
+      "type": "backend",
+      "label": "节点归队",
+      "sublabel": "读修复补齐副本",
+      "width": 140
+    },
+    {
+      "id": "report",
+      "lane": "verify",
+      "col": 4,
+      "type": "security",
+      "label": "指标对账",
+      "sublabel": "RPO=0·读 100%·写 ≥95%",
+      "width": 140
+    }
+  ],
+  "edges": [
+    {
+      "id": "start-kill",
+      "from": "start",
+      "to": "kill",
+      "variant": "security"
+    },
+    {
+      "id": "kill-load",
+      "from": "kill",
+      "to": "load",
+      "label": "读 100%·写 100%",
+      "variant": "emphasis"
+    },
+    {
+      "id": "load-revive",
+      "from": "revive",
+      "to": "load",
+      "label": "副本自动补齐",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "id": "revive-report",
+      "from": "revive",
+      "to": "report",
+      "label": "终局对账",
+      "variant": "emphasis"
+    },
+    {
+      "id": "load-report",
+      "from": "load",
+      "to": "report",
+      "label": "终局对账",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "演练结果（种子 42）",
+      "items": [
+        "kill -9 node1，持续 45s 读写",
+        "读成功率 100%（1526/1526）· 写 100%",
+        "RPO = 0：台账逐条对账"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "读成功判定",
+      "items": [
+        "内容自校验（SHA 尾匹配）= 成功",
+        "并发覆盖下读到旧版本是合法的最终一致行为"
+      ]
+    }
+  ]
+}

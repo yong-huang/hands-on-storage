@@ -1,0 +1,152 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "WAL：从追加到崩溃恢复",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/02_wal/images/wal_recovery.html"
+  },
+  "lanes": [
+    {
+      "id": "write",
+      "label": "正常写入"
+    },
+    {
+      "id": "fault",
+      "label": "崩溃注入",
+      "variant": "exception"
+    },
+    {
+      "id": "recover",
+      "label": "重启恢复"
+    }
+  ],
+  "mainPath": [
+    "append",
+    "roll",
+    "crash",
+    "reopen",
+    "scan",
+    "ready"
+  ],
+  "nodes": [
+    {
+      "id": "append",
+      "lane": "write",
+      "col": 0,
+      "type": "backend",
+      "label": "追加记录",
+      "sublabel": "len+payload+CRC32C",
+      "width": 140
+    },
+    {
+      "id": "roll",
+      "lane": "write",
+      "col": 1,
+      "type": "database",
+      "label": "写满滚动新段",
+      "sublabel": "seg-000001 → 002",
+      "width": 140
+    },
+    {
+      "id": "crash",
+      "lane": "fault",
+      "col": 2,
+      "type": "security",
+      "label": "kill -9 / 断电",
+      "sublabel": "写一半留下坏尾",
+      "width": 140
+    },
+    {
+      "id": "reopen",
+      "lane": "recover",
+      "col": 3,
+      "type": "backend",
+      "label": "重新 Open",
+      "sublabel": "扫描数据目录",
+      "width": 140
+    },
+    {
+      "id": "scan",
+      "lane": "recover",
+      "col": 4,
+      "type": "backend",
+      "label": "逐帧重放",
+      "sublabel": "每条验 CRC",
+      "width": 140
+    },
+    {
+      "id": "ready",
+      "lane": "recover",
+      "col": 5,
+      "type": "database",
+      "label": "截断坏尾·恢复完成",
+      "sublabel": "到最后完整帧 + 告警，一条不少",
+      "width": 140
+    }
+  ],
+  "edges": [
+    {
+      "id": "append-roll",
+      "from": "append",
+      "to": "roll",
+      "label": "超过段阈值",
+      "variant": "default"
+    },
+    {
+      "id": "roll-crash",
+      "from": "roll",
+      "to": "crash",
+      "label": "任意时刻可能发生",
+      "variant": "security"
+    },
+    {
+      "id": "crash-reopen",
+      "from": "crash",
+      "to": "reopen",
+      "label": "重启",
+      "variant": "emphasis"
+    },
+    {
+      "id": "reopen-scan",
+      "from": "reopen",
+      "to": "scan",
+      "label": "体检末段",
+      "variant": "default"
+    },
+    {
+      "id": "scan-truncate",
+      "from": "scan",
+      "to": "ready",
+      "label": "发现坏帧→截断+告警",
+      "variant": "security"
+    },
+    {
+      "id": "scan-clean",
+      "from": "scan",
+      "to": "ready",
+      "label": "无坏尾·直接就绪",
+      "variant": "dashed",
+      "role": "branch"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "帧格式（自描述边界）",
+      "items": [
+        "len uint32 | payload | crc uint32",
+        "len 也参与 CRC：长度被翻位立刻暴露"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "两种坏，两种处理",
+      "items": [
+        "末段坏尾 = 断电残迹：截断 + 告警，恢复完成",
+        "中段坏帧 = bit rot：报错等修复，绝不静默截断"
+      ]
+    }
+  ]
+}

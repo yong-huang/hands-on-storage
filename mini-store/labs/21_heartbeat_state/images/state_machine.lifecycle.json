@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "节点故障检测状态机",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/21_heartbeat_state/images/state_machine.html",
+    "viewBox": [
+      1000,
+      566
+    ]
+  },
+  "transitions": [
+    {
+      "id": "t1",
+      "from": "up",
+      "to": "suspect",
+      "label": "错过 suspectAfter"
+    },
+    {
+      "id": "t2",
+      "from": "suspect",
+      "to": "up",
+      "label": "心跳恢复",
+      "labelDy": 24
+    },
+    {
+      "id": "t3",
+      "from": "suspect",
+      "to": "down",
+      "label": "错过 timeout"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "关键规则",
+      "items": [
+        "Suspect 可自愈：心跳一来即回 Up",
+        "Down 不可被迟到心跳复活——必须重新注册（防幽灵脑裂）",
+        "Draining：运维排水·不接新数据",
+        "Down → Up 唯一路径：重新注册（不可被迟到心跳复活）"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Draining 语义",
+      "items": [
+        "运维排水：不接新数据、不被 Sweep 误杀",
+        "InPlacement()=false：放置决策自动避开"
+      ]
+    }
+  ],
+  "lanes": [
+    {
+      "id": "main",
+      "label": "状态机"
+    }
+  ],
+  "states": [
+    {
+      "id": "up",
+      "type": "start",
+      "label": "Up",
+      "sublabel": "心跳正常·参与放置",
+      "lane": "main",
+      "col": 0,
+      "step": "01"
+    },
+    {
+      "id": "suspect",
+      "type": "active",
+      "label": "Suspect",
+      "sublabel": "错过部分心跳（抖动缓冲）",
+      "lane": "main",
+      "col": 2,
+      "step": "02"
+    },
+    {
+      "id": "down",
+      "type": "failure",
+      "label": "Down",
+      "sublabel": "持续超时·触发补齐",
+      "lane": "main",
+      "col": 4,
+      "step": "03"
+    }
+  ]
+}

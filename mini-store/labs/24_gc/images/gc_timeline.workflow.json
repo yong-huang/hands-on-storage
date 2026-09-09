@@ -1,0 +1,128 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "三段式删除：墓碑 → 宽限期 → 物理回收",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/24_gc/images/gc_timeline.html"
+  },
+  "lanes": [
+    {
+      "id": "user",
+      "label": "用户操作"
+    },
+    {
+      "id": "meta",
+      "label": "元数据"
+    },
+    {
+      "id": "gc",
+      "label": "GC 对账",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "delete",
+    "grace",
+    "expire",
+    "purge",
+    "sweep"
+  ],
+  "nodes": [
+    {
+      "id": "delete",
+      "lane": "user",
+      "col": 0,
+      "type": "backend",
+      "label": "DeleteObject",
+      "sublabel": "只写墓碑",
+      "width": 140
+    },
+    {
+      "id": "grace",
+      "lane": "meta",
+      "col": 1,
+      "type": "database",
+      "label": "宽限期",
+      "sublabel": "可 Undelete 反悔",
+      "width": 140
+    },
+    {
+      "id": "expire",
+      "lane": "meta",
+      "col": 2,
+      "type": "security",
+      "label": "到期",
+      "sublabel": "宽限期结束",
+      "width": 140
+    },
+    {
+      "id": "purge",
+      "lane": "gc",
+      "col": 3,
+      "type": "backend",
+      "label": "物理回收",
+      "sublabel": "先删数据再清元数据",
+      "width": 140
+    },
+    {
+      "id": "sweep",
+      "lane": "gc",
+      "col": 4,
+      "type": "security",
+      "label": "孤儿对账",
+      "sublabel": "数据有元数据无 → 清出",
+      "width": 140
+    }
+  ],
+  "edges": [
+    {
+      "id": "delete-grace",
+      "from": "delete",
+      "to": "grace",
+      "label": "分片保持 COMMITTED",
+      "variant": "default"
+    },
+    {
+      "id": "grace-expire",
+      "from": "grace",
+      "to": "expire",
+      "label": "Undelete 可反悔",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "id": "expire-purge",
+      "from": "expire",
+      "to": "purge",
+      "label": "Sweep 驱动",
+      "variant": "emphasis"
+    },
+    {
+      "id": "purge-sweep",
+      "from": "purge",
+      "to": "sweep",
+      "label": "幂等可重试",
+      "variant": "default"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "顺序铁律",
+      "items": [
+        "先删数据、成功后才清元数据",
+        "删除失败 → 墓碑保留 → 下一轮重试（幂等）"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "对账实测",
+      "items": [
+        "注入 2 个孤儿分片 → Sweep 清出 2 个",
+        "元数据为权威：数据有元数据无 = 猎物"
+      ]
+    }
+  ]
+}

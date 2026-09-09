@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "一致性哈希环：增减节点只迁 1/N",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/07_ring/images/ring_placement.html"
+  },
+  "components": [
+    {
+      "id": "key",
+      "type": "external",
+      "label": "obj-12345",
+      "sublabel": "hash(key)",
+      "pos": [
+        40,
+        52
+      ],
+      "size": [
+        150,
+        70
+      ]
+    },
+    {
+      "id": "n1",
+      "type": "database",
+      "label": "node-a",
+      "sublabel": "160 vnode",
+      "pos": [
+        420,
+        140
+      ],
+      "size": [
+        160,
+        70
+      ]
+    },
+    {
+      "id": "n2",
+      "type": "database",
+      "label": "node-b",
+      "sublabel": "key 顺时针命中",
+      "pos": [
+        680,
+        50
+      ],
+      "size": [
+        160,
+        76
+      ],
+      "tag": "主放置"
+    },
+    {
+      "id": "n3",
+      "type": "database",
+      "label": "node-c",
+      "sublabel": "160 vnode",
+      "pos": [
+        680,
+        220
+      ],
+      "size": [
+        160,
+        70
+      ]
+    },
+    {
+      "id": "n4",
+      "type": "backend",
+      "label": "node-d 新节点",
+      "sublabel": "加入只抢相邻弧段",
+      "pos": [
+        420,
+        300
+      ],
+      "size": [
+        160,
+        76
+      ],
+      "tag": "迁移 ≈25%"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "哈希环 [0, 2^64)：节点与 key 同环排序",
+      "wraps": [
+        "n1",
+        "n2",
+        "n3",
+        "n4"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "key-ring",
+      "from": "key",
+      "to": "n2",
+      "label": "顺时针第一个 vnode",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left",
+      "labelAt": [
+        330,
+        40
+      ]
+    },
+    {
+      "id": "rep-n3",
+      "from": "n2",
+      "to": "n3",
+      "label": "GetN 副本 2",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [
+        774,
+        150
+      ]
+    },
+    {
+      "id": "rep-n1",
+      "from": "n2",
+      "to": "n1",
+      "label": "副本防同点",
+      "variant": "dashed",
+      "fromSide": "left",
+      "toSide": "right",
+      "labelAt": [
+        560,
+        230
+      ]
+    },
+    {
+      "id": "n4-take",
+      "from": "n4",
+      "to": "n2",
+      "label": "上线：弧段易主 22.3%",
+      "variant": "emphasis",
+      "labelAt": [
+        350,
+        268
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "实测：3→4 节点（2 万 key）",
+      "items": [
+        "迁移 4466 / 20000 = 22.3%（mod-N 是 100%）",
+        "迁移全部由新节点 node-d 接收"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "虚拟节点：均匀度旋钮（实测变异系数）",
+      "items": [
+        "vnode=1 → 0.66（最忙是最闲的 8.5 倍）",
+        "vnode=160 → 0.08；500 → 0.07（收益递减）"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "EC(4,2)：一半空间，同样可靠",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/09_ec/images/ec_shards.html"
+  },
+  "components": [
+    {
+      "id": "obj",
+      "type": "external",
+      "label": "对象 10MB",
+      "sublabel": "原始数据",
+      "pos": [
+        40,
+        190
+      ],
+      "size": [
+        140,
+        70
+      ]
+    },
+    {
+      "id": "enc",
+      "type": "backend",
+      "label": "RS 编码",
+      "sublabel": "GF(2^8) 多项式",
+      "pos": [
+        270,
+        190
+      ],
+      "size": [
+        160,
+        76
+      ]
+    },
+    {
+      "id": "dshards",
+      "type": "database",
+      "label": "D1–D4 数据片",
+      "sublabel": "k = 4",
+      "pos": [
+        540,
+        70
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "pshards",
+      "type": "database",
+      "label": "P1–P2 校验片",
+      "sublabel": "m = 2",
+      "pos": [
+        540,
+        310
+      ],
+      "size": [
+        180,
+        76
+      ]
+    },
+    {
+      "id": "loss",
+      "type": "security",
+      "label": "任意 ≤2 片丢失",
+      "sublabel": "盘坏 / 节点挂 / bit rot",
+      "pos": [
+        540,
+        190
+      ],
+      "size": [
+        180,
+        70
+      ],
+      "tag": "数学硬极限"
+    },
+    {
+      "id": "rebuild",
+      "type": "backend",
+      "label": "凑 k 片重建",
+      "sublabel": "读 4 个 1/4 分片并发恢复",
+      "pos": [
+        830,
+        190
+      ],
+      "size": [
+        200,
+        76
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "6 个分片 → 6 个不同节点（GetN 防同点）",
+      "wraps": [
+        "dshards",
+        "pshards"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "obj-enc",
+      "from": "obj",
+      "to": "enc",
+      "label": "Split + Encode",
+      "variant": "emphasis"
+    },
+    {
+      "id": "enc-d",
+      "from": "enc",
+      "to": "dshards",
+      "label": "k 数据片",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "enc-p",
+      "from": "enc",
+      "to": "pshards",
+      "label": "m 校验片",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "loss-rebuild",
+      "from": "loss",
+      "to": "rebuild",
+      "label": "触发重建",
+      "variant": "security",
+      "labelDy": 16
+    },
+    {
+      "id": "d-rebuild",
+      "from": "dshards",
+      "to": "rebuild",
+      "label": "读幸存分片",
+      "variant": "dashed"
+    },
+    {
+      "id": "p-rebuild",
+      "from": "pshards",
+      "to": "rebuild",
+      "label": "校验片参与插值",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "实测账单（1GB 对象）",
+      "items": [
+        "空间：EC(4,2) = 1.5GB vs 3 副本 = 3GB（50%）",
+        "容忍故障：都是 2 处",
+        "修复读：同总量，但 EC 摊到 4 盘并发，不打爆单盘"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "15/15 全绿",
+      "items": [
+        "C(6,2)=15 种两片丢失组合（数据/校验混合）逐一重建",
+        "丢 3 片 > m=2：数学上不可恢复，必须明确报错"
+      ]
+    }
+  ]
+}

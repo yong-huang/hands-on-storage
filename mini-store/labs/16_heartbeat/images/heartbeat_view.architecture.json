@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "心跳与成员视图：软状态的生命周期",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/16_heartbeat/images/heartbeat_view.html"
+  },
+  "components": [
+    {
+      "id": "agents",
+      "type": "backend",
+      "label": "ChunkServer ×N",
+      "sublabel": "Agent 周期心跳",
+      "pos": [
+        40,
+        200
+      ],
+      "size": [
+        200,
+        80
+      ],
+      "tag": "300ms 间隔"
+    },
+    {
+      "id": "reg",
+      "type": "database",
+      "label": "成员注册表",
+      "sublabel": "软状态·不进 Raft",
+      "pos": [
+        360,
+        200
+      ],
+      "size": [
+        200,
+        84
+      ],
+      "tag": "内存·重注册可重建"
+    },
+    {
+      "id": "up",
+      "type": "database",
+      "label": "Up",
+      "sublabel": "心跳正常（重注册可复活）",
+      "pos": [
+        250,
+        60
+      ],
+      "size": [
+        170,
+        70
+      ]
+    },
+    {
+      "id": "down",
+      "type": "security",
+      "label": "Down",
+      "sublabel": "超时未心跳 → 摘除",
+      "pos": [
+        250,
+        340
+      ],
+      "size": [
+        170,
+        70
+      ]
+    },
+    {
+      "id": "view",
+      "type": "backend",
+      "label": "成员视图",
+      "sublabel": "放置/补齐读此视图",
+      "pos": [
+        660,
+        200
+      ],
+      "size": [
+        200,
+        70
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "元数据侧（Sweep 周期扫描）",
+      "wraps": [
+        "reg",
+        "up",
+        "down",
+        "view"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "agents-reg",
+      "from": "agents",
+      "to": "reg",
+      "label": "心跳携带容量统计",
+      "variant": "emphasis"
+    },
+    {
+      "id": "reg-up",
+      "from": "reg",
+      "to": "up",
+      "label": "心跳正常",
+      "variant": "default",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "reg-down",
+      "from": "reg",
+      "to": "down",
+      "label": "超时摘除",
+      "variant": "security",
+      "fromSide": "bottom",
+      "toSide": "top"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "为什么是软状态",
+      "items": [
+        "心跳消失 = 暂时失联，随时可被推翻——不值得共识成本",
+        "节点重启重新注册即重建视图（GFS master 同款做法）"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "抖动容忍（实测）",
+      "items": [
+        "一次丢心跳 ≠ 死亡：超时 = 10×间隔",
+        "心跳捎带磁盘用量与条目数 → 再平衡与 dashboard 的数据源"
+      ]
+    }
+  ]
+}

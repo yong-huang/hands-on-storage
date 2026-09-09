@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "混沌框架：代理是旋钮，种子是剧本",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/28_chaos/images/chaos_matrix.html"
+  },
+  "components": [
+    {
+      "id": "sched",
+      "type": "backend",
+      "label": "种子化调度",
+      "sublabel": "同种子重放同序列",
+      "pos": [
+        40,
+        200
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "指纹 e988b264"
+    },
+    {
+      "id": "proxy",
+      "type": "security",
+      "label": "TCP 代理",
+      "sublabel": "Cut 分区 / SetDelay 慢盘",
+      "pos": [
+        330,
+        200
+      ],
+      "size": [
+        200,
+        80
+      ]
+    },
+    {
+      "id": "verifier",
+      "type": "database",
+      "label": "一致性校验器",
+      "sublabel": "台账对账·0 误报",
+      "pos": [
+        620,
+        200
+      ],
+      "size": [
+        200,
+        80
+      ],
+      "tag": "只对确认写负责"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "故障注入矩阵",
+      "wraps": [
+        "proxy"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "sched-proxy",
+      "from": "sched",
+      "to": "proxy",
+      "label": "按剧本拧旋钮",
+      "variant": "emphasis"
+    },
+    {
+      "id": "proxy-verifier",
+      "from": "proxy",
+      "to": "verifier",
+      "label": "读写结果对账",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "注入矩阵",
+      "items": [
+        "Cut 分区：断开既有连接 + 拒绝新连接",
+        "SetDelay 慢盘：每转发块注入延迟",
+        "kill：真进程真信号（实验 25）"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "0 误报设计",
+      "items": [
+        "只对账\"服务端确认过\"的写",
+        "未确认写/已合法删除不做承诺"
+      ]
+    }
+  ]
+}

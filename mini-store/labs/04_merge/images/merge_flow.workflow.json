@@ -1,0 +1,174 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Merge 五步协议：空间回收不打烊",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/04_merge/images/merge_flow.html"
+  },
+  "lanes": [
+    {
+      "id": "merge",
+      "label": "合并主流程"
+    },
+    {
+      "id": "invariant",
+      "label": "全程不变量",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "snap",
+    "reserve",
+    "rewrite",
+    "commit",
+    "swap",
+    "delete"
+  ],
+  "nodes": [
+    {
+      "id": "snap",
+      "lane": "merge",
+      "col": 0,
+      "type": "backend",
+      "label": "① 快照",
+      "sublabel": "锁索引拷活 key",
+      "width": 120
+    },
+    {
+      "id": "reserve",
+      "lane": "merge",
+      "col": 1,
+      "type": "backend",
+      "label": "② 预留段号",
+      "sublabel": "旧段<合并段<新段",
+      "width": 120
+    },
+    {
+      "id": "rewrite",
+      "lane": "merge",
+      "col": 2,
+      "type": "database",
+      "label": "③ 重写活记录",
+      "sublabel": "死字节不搬运",
+      "width": 120
+    },
+    {
+      "id": "commit",
+      "lane": "merge",
+      "col": 3,
+      "type": "database",
+      "label": "④ Commit",
+      "sublabel": "fsync+原子改名",
+      "width": 120
+    },
+    {
+      "id": "swap",
+      "lane": "merge",
+      "col": 4,
+      "type": "backend",
+      "label": "⑤ 条件换索引",
+      "sublabel": "不动合并期间新写",
+      "width": 120
+    },
+    {
+      "id": "delete",
+      "lane": "merge",
+      "col": 5,
+      "type": "security",
+      "label": "⑥ 删旧段",
+      "sublabel": "放大 1.50→1.00",
+      "width": 120
+    },
+    {
+      "id": "rw",
+      "lane": "invariant",
+      "col": 2,
+      "type": "external",
+      "label": "并发读写照常",
+      "sublabel": "Put/Get 零报错",
+      "tag": "-race 验证",
+      "width": 120
+    },
+    {
+      "id": "crash",
+      "lane": "invariant",
+      "col": 4,
+      "type": "security",
+      "label": "任意一步断电",
+      "sublabel": "重放顺序依然正确",
+      "width": 120
+    }
+  ],
+  "edges": [
+    {
+      "id": "snap-reserve",
+      "from": "snap",
+      "to": "reserve",
+      "variant": "default"
+    },
+    {
+      "id": "reserve-rewrite",
+      "from": "reserve",
+      "to": "rewrite",
+      "label": "段号决定重放次序",
+      "variant": "emphasis"
+    },
+    {
+      "id": "rewrite-commit",
+      "from": "rewrite",
+      "to": "commit",
+      "label": "写完才准改名",
+      "variant": "default"
+    },
+    {
+      "id": "commit-swap",
+      "from": "commit",
+      "to": "swap",
+      "label": "旧段条目才可替换",
+      "variant": "emphasis"
+    },
+    {
+      "id": "swap-delete",
+      "from": "swap",
+      "to": "delete",
+      "label": "先换索引再删旧段",
+      "variant": "default"
+    },
+    {
+      "id": "rw-rewrite",
+      "from": "rw",
+      "to": "rewrite",
+      "label": "读写落在更晚的段号",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "id": "crash-swap",
+      "from": "crash",
+      "to": "swap",
+      "label": ".merging 未提交 → Open 直接扔",
+      "variant": "dashed",
+      "role": "branch"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "崩溃安全的一半在段号",
+      "items": [
+        "重放 = 按段号升序、同 key 后写胜",
+        "合并产物插在旧段与新增段之间 → 任何崩溃点重放都正确"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "删除的两层保护",
+      "items": [
+        "先换索引再 unlink：新读走新位置",
+        "unlink 后已打开的 fd 依然可读：在途旧读不失败"
+      ]
+    }
+  ]
+}

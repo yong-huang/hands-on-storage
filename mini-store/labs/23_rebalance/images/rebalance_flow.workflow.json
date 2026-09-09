@@ -1,0 +1,126 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "在线扩容：分批迁移不停服",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/23_rebalance/images/rebalance_flow.html"
+  },
+  "lanes": [
+    {
+      "id": "plan",
+      "label": "计划"
+    },
+    {
+      "id": "move",
+      "label": "分批迁移"
+    },
+    {
+      "id": "safe",
+      "label": "安全网"
+    }
+  ],
+  "mainPath": [
+    "ring",
+    "diff",
+    "batch",
+    "dual",
+    "balance"
+  ],
+  "nodes": [
+    {
+      "id": "ring",
+      "lane": "plan",
+      "col": 0,
+      "type": "backend",
+      "label": "新环生效",
+      "sublabel": "3→4 节点",
+      "width": 140
+    },
+    {
+      "id": "diff",
+      "lane": "plan",
+      "col": 1,
+      "type": "backend",
+      "label": "归属差集",
+      "sublabel": "2330/10000 = 23.3%",
+      "width": 140
+    },
+    {
+      "id": "batch",
+      "lane": "move",
+      "col": 2,
+      "type": "database",
+      "label": "分批限速",
+      "sublabel": "批间让路在线流量",
+      "width": 140
+    },
+    {
+      "id": "dual",
+      "lane": "safe",
+      "col": 3,
+      "type": "security",
+      "label": "双读语义",
+      "sublabel": "新旧主人都有效",
+      "width": 140
+    },
+    {
+      "id": "balance",
+      "lane": "move",
+      "col": 4,
+      "type": "database",
+      "label": "负载均衡",
+      "sublabel": "n4 从 0 → 2817",
+      "width": 140
+    }
+  ],
+  "edges": [
+    {
+      "id": "ring-diff",
+      "from": "ring",
+      "to": "diff",
+      "variant": "emphasis"
+    },
+    {
+      "id": "diff-batch",
+      "from": "diff",
+      "to": "batch",
+      "label": "进度落盘·断点续迁",
+      "variant": "emphasis"
+    },
+    {
+      "id": "batch-dual",
+      "from": "batch",
+      "to": "dual",
+      "label": "迁移中双读",
+      "variant": "default"
+    },
+    {
+      "id": "dual-balance",
+      "from": "dual",
+      "to": "balance",
+      "label": "验证后删旧家",
+      "variant": "default"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "实测",
+      "items": [
+        "迁移 23.3%（理论 25%）",
+        "中断 120/224 → 续传补完剩余 104",
+        "负载均衡：n1-n3 ≈3000，n4 = 2817"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "先建后拆",
+      "items": [
+        "复制到新家 → 验证 → 删旧家",
+        "迁移中对象新旧两地有效，读不失败"
+      ]
+    }
+  ]
+}

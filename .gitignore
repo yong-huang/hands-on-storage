@@ -1,0 +1,16 @@
+# Go 构建产物
+mini-store/mini-store/bin/
+bin/
+
+# 测试/编译产物
+*.test
+*.out
+*.a
+
+# 实验产生的数据目录（脚本默认写到 /tmp，这里兜底）
+data/
+*.data.tmp
+bench-io-*.bin
+
+# 系统杂项
+.DS_Store

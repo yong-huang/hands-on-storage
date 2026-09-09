@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "S3 兼容网关：验签、规范请求与 Range",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/20_s3_gateway/images/s3_gateway.html"
+  },
+  "components": [
+    { "id": "aws", "type": "external", "label": "aws cli / SDK", "sublabel": "SigV4 签名请求", "pos": [40, 200], "size": [170, 76] },
+    { "id": "verify", "type": "security", "label": "SigV4 验签", "sublabel": "规范请求 + HMAC 链", "pos": [300, 200], "size": [190, 80], "tag": "AWS 官方向量对表" },
+    { "id": "router", "type": "backend", "label": "S3 路由", "sublabel": "对象/桶/列表分页/multipart", "pos": [580, 200], "size": [200, 84] },
+    { "id": "range", "type": "backend", "label": "Range 206", "sublabel": "并行分段下载", "pos": [580, 60], "size": [190, 70], "tag": "cli v2 默认行为" },
+    { "id": "store", "type": "database", "label": "bitcask 存储", "sublabel": "key = bucket + \"/\" + key", "pos": [870, 200], "size": [190, 76] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "ministored single 模式（S3 与对象 API 同端口）", "wraps": ["verify", "router", "range", "store"] }
+  ],
+  "connections": [
+    { "id": "aws-verify", "from": "aws", "to": "verify", "label": "Authorization 头", "variant": "emphasis" },
+    { "id": "verify-router", "from": "verify", "to": "router", "label": "验签通过才路由", "variant": "emphasis" },
+    { "id": "router-store", "from": "router", "to": "store", "label": "PUT/GET/DELETE" },
+    { "id": "range-router", "from": "range", "to": "router", "label": "206 + Content-Range", "variant": "dashed", "fromSide": "bottom", "toSide": "top" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "真机验收", "items": [
+      "aws cli：mb / cp / ls 前缀+分页 / rm 全链路通过",
+      "20MB 自动 multipart：3 分片并发上传，下载逐字节一致",
+      "错误 SK → SignatureDoesNotMatch 403"
+    ] },
+    { "dot": "rose", "title": "三个真机坑（全踩过）", "items": [
+      "查询串要解码-排序-重编码，与收到顺序无关",
+      "空值参数 ?uploads 规范形式是 uploads=",
+      "Go 把 LastModified 规范化成非法头名，必须写 Last-Modified"
+    ] }
+  ]
+}

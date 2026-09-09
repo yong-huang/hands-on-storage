@@ -1,0 +1,41 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "大文件上传：切分 → 并发 → 续传",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/19_objstream/images/objstream_flow.html"
+  },
+  "lanes": [
+    { "id": "split", "label": "读入与切分" },
+    { "id": "upload", "label": "并发上传（worker 池）" },
+    { "id": "session", "label": "会话与清单" }
+  ],
+  "mainPath": ["chunk", "hash", "skip", "write", "manifest"],
+  "nodes": [
+    { "id": "chunk", "lane": "split", "col": 0, "type": "backend", "label": "4MB 定长切分", "sublabel": "顺序读·边界可计算", "width": 140 },
+    { "id": "hash", "lane": "split", "col": 1, "type": "backend", "label": "逐片 SHA-256", "sublabel": "校验即存证", "width": 140 },
+    { "id": "skip", "lane": "upload", "col": 2, "type": "security", "label": "秒传判定", "sublabel": "存在且哈希一致 → 跳过", "width": 140 },
+    { "id": "write", "lane": "upload", "col": 3, "type": "database", "label": "tmp + 原子 rename", "sublabel": "分片要么完整要么不存在", "width": 140 },
+    { "id": "manifest", "lane": "session", "col": 4, "type": "database", "label": "manifest 清单", "sublabel": "断点续传的存折", "width": 140 },
+    { "id": "etag", "lane": "session", "col": 5, "type": "backend", "label": "读回验证", "sublabel": "逐片 SHA + 总长对账", "width": 140 }
+  ],
+  "edges": [
+    { "id": "chunk-hash", "from": "chunk", "to": "hash", "variant": "default" },
+    { "id": "hash-skip", "from": "hash", "to": "skip", "label": "worker 池并发消费", "variant": "emphasis" },
+    { "id": "skip-write", "from": "skip", "to": "write", "label": "不存在/不一致才传", "variant": "default" },
+    { "id": "write-manifest", "from": "write", "to": "manifest", "label": "登记分片存证", "variant": "emphasis" },
+    { "id": "manifest-etag", "from": "manifest", "to": "etag", "label": "逐片验 + 总长对账", "variant": "default" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "实测：100MB / 25 分片 / 60ms 时延", "items": [
+      "串行(1 worker) 1.6s vs 并发(8 workers) 0.26s —— 16%",
+      "续传：已传分片秒传跳过，只补缺失"
+    ] },
+    { "dot": "rose", "title": "完整性链条", "items": [
+      "分片 SHA-256 → 文件 ETag（哈希的再哈希）→ 读回逐片验证",
+      "篡改任意分片立即被拦下（实测）"
+    ] }
+  ]
+}

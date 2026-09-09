@@ -1,0 +1,91 @@
+# mini-store v1.0 一键部署（docker-compose）
+# 拓扑：3 Meta（Raft 元数据）+ 3 Chunk（数据面）+ 1 Dashboard
+#
+#   make up      # 构建并启动全套
+#   make test    # 跑验收套件（test/acceptance）
+#   make down    # 停止并清理
+#
+# 说明：Raft 与节点间协议走 cluster 内网络；对象/S3 API 通过端口映射暴露。
+
+services:
+  meta1:
+    build: .
+    image: mini-store:latest
+    command: >
+      raftmeta-node -id meta1 -raft meta1:19501 -http :19601
+      -dir /data -peers meta1=meta1:19501,meta2=meta2:19501,meta3=meta3:19501
+      -bootstrap
+    volumes: [meta1-data:/data]
+    networks: [ministore]
+
+  meta2:
+    image: mini-store:latest
+    command: >
+      raftmeta-node -id meta2 -raft meta2:19501 -http :19601
+      -dir /data -peers meta1=meta1:19501,meta2=meta2:19501,meta3=meta3:19501
+      -bootstrap
+    volumes: [meta2-data:/data]
+    networks: [ministore]
+    depends_on: [meta1]
+
+  meta3:
+    image: mini-store:latest
+    command: >
+      raftmeta-node -id meta3 -raft meta3:19501 -http :19601
+      -dir /data -peers meta1=meta1:19501,meta2=meta2:19501,meta3=meta3:19501
+      -bootstrap
+    volumes: [meta3-data:/data]
+    networks: [ministore]
+    depends_on: [meta1]
+
+  chunk1:
+    image: mini-store:latest
+    command: >
+      ministored -mode chunk -id chunk1 -addr :9101 -dir /data
+      -peers chunk1=chunk1:9101,chunk2=chunk2:9101,chunk3=chunk3:9101
+      -rf 2 -meta meta1:19601
+    ports: ["9101:9101"]
+    volumes: [chunk1-data:/data]
+    networks: [ministore]
+    depends_on: [meta1, meta2, meta3]
+
+  chunk2:
+    image: mini-store:latest
+    command: >
+      ministored -mode chunk -id chunk2 -addr :9101 -dir /data
+      -peers chunk1=chunk1:9101,chunk2=chunk2:9101,chunk3=chunk3:9101
+      -rf 2 -meta meta1:19601
+    ports: ["9102:9101"]
+    volumes: [chunk2-data:/data]
+    networks: [ministore]
+    depends_on: [meta1, meta2, meta3]
+
+  chunk3:
+    image: mini-store:latest
+    command: >
+      ministored -mode chunk -id chunk3 -addr :9101 -dir /data
+      -peers chunk1=chunk1:9101,chunk2=chunk2:9101,chunk3=chunk3:9101
+      -rf 2 -meta meta1:19601
+    ports: ["9103:9101"]
+    volumes: [chunk3-data:/data]
+    networks: [ministore]
+    depends_on: [meta1, meta2, meta3]
+
+  dashboard:
+    image: mini-store:latest
+    command: dashboard -target http://chunk1:9101 -addr :19800
+    ports: ["19800:19800"]
+    networks: [ministore]
+    depends_on: [chunk1]
+
+volumes:
+  meta1-data:
+  meta2-data:
+  meta3-data:
+  chunk1-data:
+  chunk2-data:
+  chunk3-data:
+
+networks:
+  ministore:
+    driver: bridge

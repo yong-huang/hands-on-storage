@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "一主两备：同步复制与读修复",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/08_replica/images/replica_flow.html"
+  },
+  "components": [
+    { "id": "client", "type": "external", "label": "client", "sublabel": "PUT / GET", "pos": [40, 200], "size": [140, 70] },
+    { "id": "p", "type": "backend", "label": "primary", "sublabel": "版本 = max + 1", "pos": [290, 200], "size": [170, 80], "tag": "单调计数器，不看时钟" },
+    { "id": "s1", "type": "database", "label": "secondary-1", "sublabel": "同步接收 v2", "pos": [570, 90], "size": [180, 76] },
+    { "id": "s2", "type": "database", "label": "secondary-2", "sublabel": "同步接收 v2", "pos": [570, 310], "size": [180, 76] },
+    { "id": "stale", "type": "security", "label": "副本落后", "sublabel": "分区漏更 / 换盘", "pos": [850, 200], "size": [160, 76], "tag": "v1 < v2" }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "复制组（1 主 2 备，W 可配：全部确认 / quorum）", "wraps": ["p", "s1", "s2"] }
+  ],
+  "connections": [
+    { "id": "client-put", "from": "client", "to": "p", "label": "PUT", "variant": "emphasis" },
+    { "id": "sync-s1", "from": "p", "to": "s1", "label": "同步推 v2", "variant": "emphasis", "fromSide": "top", "toSide": "bottom" },
+    { "id": "sync-s2", "from": "p", "to": "s2", "label": "同步推 v2", "variant": "emphasis", "fromSide": "bottom", "toSide": "top" },
+    { "id": "client-get", "from": "client", "to": "s1", "label": "GET 读其一（round-robin）", "variant": "dashed" },
+    { "id": "repair", "from": "stale", "to": "s1", "label": "读修复：读到 v2 顺手回写 v1 副本", "variant": "security", "fromSide": "top", "toSide": "right" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "写策略取舍", "items": [
+      "PolicyAll：3 副本全确认（默认），一备挂则写报错",
+      "PolicyQuorum：2/3 确认即成功，缺口靠读修复追"
+    ] },
+    { "dot": "rose", "title": "两条铁律", "items": [
+      "副本只接受更大版本：旧写入乱序到达也被拒",
+      "删除 = 墓碑（version+1）：落后副本不能让数据复活"
+    ] }
+  ]
+}

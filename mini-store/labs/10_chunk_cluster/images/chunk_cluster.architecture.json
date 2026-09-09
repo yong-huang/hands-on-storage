@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "三节点集群：kill 一个节点试试",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "labs/10_chunk_cluster/images/chunk_cluster.html"
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "curl / client",
+      "sublabel": "打任意节点",
+      "pos": [
+        40,
+        210
+      ],
+      "size": [
+        150,
+        70
+      ]
+    },
+    {
+      "id": "n1",
+      "type": "backend",
+      "label": "node1",
+      "sublabel": "bitcask + 协调器",
+      "pos": [
+        620,
+        50
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "n2",
+      "type": "backend",
+      "label": "node2",
+      "sublabel": "哈希环视图",
+      "pos": [
+        300,
+        210
+      ],
+      "size": [
+        190,
+        76
+      ],
+      "tag": "397/421/382 均匀分布"
+    },
+    {
+      "id": "n3",
+      "type": "backend",
+      "label": "node3",
+      "sublabel": "副本 / EC 分片",
+      "pos": [
+        620,
+        360
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "kill",
+      "type": "security",
+      "label": "kill -9 / 换盘",
+      "sublabel": "node2 空盘重启 0 条",
+      "pos": [
+        680,
+        205
+      ],
+      "size": [
+        190,
+        70
+      ],
+      "tag": "读修复补回 421 条"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "ministored -mode=chunk ×3 · 哈希环 rf=2 / EC(2,1)",
+      "wraps": [
+        "n1",
+        "n2",
+        "n3"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "client-n2",
+      "from": "client",
+      "to": "n2",
+      "label": "PUT/GET /objects/{key}",
+      "variant": "emphasis",
+      "labelAt": [
+        244,
+        306
+      ]
+    },
+    {
+      "id": "n2-n1",
+      "from": "n2",
+      "to": "n1",
+      "label": "kv 同步复制（环序防同点）"
+    },
+    {
+      "id": "n2-n3",
+      "from": "n2",
+      "to": "n3",
+      "label": "kv 同步复制"
+    },
+    {
+      "id": "kill-n2",
+      "from": "kill",
+      "to": "n2",
+      "label": "读修复补回 421 条",
+      "variant": "security",
+      "fromSide": "left",
+      "toSide": "right",
+      "labelAt": [
+        470,
+        186
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "真机验收（600 对象 × rf=2）",
+      "items": [
+        "分布：397 / 421 / 382（理想 400）",
+        "kill node2：600 对象全部可读（幸存副本兜底）",
+        "空盘重启：读一遍 → 读修复补回 421 条"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "已知边界（后文补齐）",
+      "items": [
+        "节点列表是静态 -peers 配置 → 元数据接管（实验 15）",
+        "读修复靠读驱动，沉默缺口 → 主动 healer（实验 22）"
+      ]
+    }
+  ]
+}
