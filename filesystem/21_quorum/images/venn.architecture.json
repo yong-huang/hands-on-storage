@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Quorum 读写：W+R>N 的交集保证",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/21_quorum/images/venn.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 5,
+    "origin": [
+      40,
+      96
+    ],
+    "cellW": 176,
+    "cellH": 130,
+    "gapX": 20,
+    "gapY": 42
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "Client",
+      "sublabel": "读写都发多数派",
+      "row": 0,
+      "col": 2
+    },
+    {
+      "id": "n0",
+      "type": "database",
+      "label": "node-0",
+      "sublabel": "写 ∩ 读",
+      "tag": "必被读到",
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "n1",
+      "type": "database",
+      "label": "node-1",
+      "sublabel": "只写",
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "n2",
+      "type": "database",
+      "label": "node-2",
+      "sublabel": "两边都可能",
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "n3",
+      "type": "database",
+      "label": "node-3",
+      "sublabel": "只读候选",
+      "row": 1,
+      "col": 3
+    },
+    {
+      "id": "n4",
+      "type": "database",
+      "label": "node-4",
+      "sublabel": "只读候选",
+      "row": 1,
+      "col": 4
+    }
+  ],
+  "connections": [
+    {
+      "id": "c-n0",
+      "from": "client",
+      "to": "n0",
+      "label": "W=3 且 R=3",
+      "labelDy": 30
+    },
+    {
+      "id": "c-n2",
+      "from": "client",
+      "to": "n2",
+      "label": "至少一台同收读写",
+      "labelDy": 30
+    },
+    {
+      "id": "c-n4",
+      "from": "client",
+      "to": "n4",
+      "label": "读 R=3",
+      "labelDy": 30
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "交集的数学",
+      "items": [
+        "W + R > N ⇒ 读写集合交集 >= W+R-N >= 1",
+        "(5,3,3)：交集至少 1 台；它保存着最新版本 -> 读必新"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证",
+      "items": [
+        "(5,3,3) 2000 次随机交错零旧值",
+        "(5,3,2) 交集可为空 -> 旧值漏出——没有免费的一致性"
+      ]
+    }
+  ]
+}

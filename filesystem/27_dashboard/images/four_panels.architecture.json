@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "监控仪表板：四类指标各答一个运维问题",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/27_dashboard/images/four_panels.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 2,
+    "origin": [
+      40,
+      90
+    ],
+    "cellW": 420,
+    "cellH": 128,
+    "gapX": 48,
+    "gapY": 38
+  },
+  "components": [
+    {
+      "id": "status",
+      "type": "backend",
+      "label": "节点状态热力图",
+      "sublabel": "0 在线 / 1 可疑 / 2 离线",
+      "tag": "它死了吗",
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "capacity",
+      "type": "database",
+      "label": "容量利用率",
+      "sublabel": "超 90% 标红",
+      "tag": "要扩容吗",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "qps",
+      "type": "backend",
+      "label": "QPS 时间线",
+      "sublabel": "读写吞吐随负载演化",
+      "tag": "扛得住吗",
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "latency",
+      "type": "frontend",
+      "label": "延迟分布直方图",
+      "sublabel": "P50 / P99 从分布读出",
+      "tag": "用户疼不疼",
+      "row": 1,
+      "col": 1
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "一屏看完：状态 / 容量 / 吞吐 / 延迟",
+      "wraps": [
+        "status",
+        "capacity",
+        "qps",
+        "latency"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "s-q",
+      "from": "status",
+      "to": "qps",
+      "label": "节点离线 -> 吞吐下滑",
+      "variant": "emphasis",
+      "labelDy": 30
+    },
+    {
+      "id": "q-lat",
+      "from": "qps",
+      "to": "latency",
+      "label": "高负载 -> 长尾",
+      "labelDy": 30
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "真机数字（8 节点 / 60 拍模拟）",
+      "items": [
+        "node-5 第 30 拍可疑、第 38 拍离线；吞吐应声 -15%",
+        "P50=36ms 但 P99=221ms（6.1x）——永远看 P99"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "读仪表板的方法",
+      "items": [
+        "先看状态（谁死了），再看容量（谁要爆），后看延迟（谁在疼）",
+        "平均值掩盖长尾，分位数才是用户感受"
+      ]
+    }
+  ]
+}

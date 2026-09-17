@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "I/O 基准矩阵：顺序/随机 x 块大小",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "viewBox": [1060, 520],
+    "output": "filesystem/30_io_bench/images/bench_matrix.html"
+  },
+  "stages": [
+    {
+      "label": "参数"
+    },
+    {
+      "label": "负载"
+    },
+    {
+      "label": "测量"
+    },
+    {
+      "label": "产出"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "params",
+      "type": "external",
+      "label": "模式 x 块大小",
+      "sublabel": "顺序/随机 x 4KB~1MB",
+      "stage": 0,
+      "row": 0
+    },
+    {
+      "id": "load",
+      "type": "backend",
+      "label": "seek+read 循环",
+      "sublabel": "定时窗口 2s",
+      "stage": 1,
+      "row": 0
+    },
+    {
+      "id": "measure",
+      "type": "database",
+      "label": "延迟采样",
+      "sublabel": "每笔计时 -> IOPS/吞吐/P99",
+      "stage": 2,
+      "row": 0
+    },
+    {
+      "id": "report",
+      "type": "frontend",
+      "label": "矩阵报告",
+      "sublabel": "IOPS 与吞吐的取舍",
+      "stage": 3,
+      "row": 0
+    }
+  ],
+  "flows": [
+    {
+      "from": "params",
+      "to": "load",
+      "label": "六组配置",
+      "variant": "emphasis"
+    },
+    {
+      "from": "load",
+      "to": "measure",
+      "label": "逐笔计时"
+    },
+    {
+      "from": "measure",
+      "to": "report",
+      "label": "聚合出表"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "真机数字（Apple SSD，页缓存参与）",
+      "items": [
+        "顺序 1MB vs 随机 4KB 吞吐：8.7x",
+        "顺序读 4KB 的 IOPS 是 1MB 的 44 倍，吞吐却只有 1/5"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "诚实边界",
+      "items": [
+        "页缓存让读接近内存速度——对比的是访存模式而非物理盘",
+        "性能不入断言：基准保正确性，数字看比例"
+      ]
+    }
+  ]
+}

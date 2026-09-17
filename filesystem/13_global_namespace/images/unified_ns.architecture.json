@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "统一命名空间：一棵树，多个后端",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/13_global_namespace/images/unified_ns.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 3,
+    "origin": [
+      40,
+      96
+    ],
+    "cellW": 272,
+    "cellH": 130,
+    "gapX": 22,
+    "gapY": 40
+  },
+  "components": [
+    {
+      "id": "gtree",
+      "type": "frontend",
+      "label": "全局目录树 /",
+      "sublabel": "用户唯一视图",
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "router",
+      "type": "backend",
+      "label": "最长前缀路由",
+      "sublabel": "路径前缀 -> 后端",
+      "tag": "解析核心",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "b_local",
+      "type": "database",
+      "label": "local-ssd",
+      "sublabel": "根挂载默认后端",
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "b_s3",
+      "type": "database",
+      "label": "bucket-a (S3)",
+      "sublabel": "data/2026/09/*",
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "b_hdfs",
+      "type": "database",
+      "label": "warehouse (HDFS)",
+      "sublabel": "user/*",
+      "row": 1,
+      "col": 2
+    }
+  ],
+  "connections": [
+    {
+      "id": "tree-router",
+      "from": "gtree",
+      "to": "router",
+      "label": "所有请求先到这",
+      "labelDy": -30
+    },
+    {
+      "id": "router-local",
+      "from": "router",
+      "to": "b_local",
+      "label": "其余路径",
+      "labelDy": 30
+    },
+    {
+      "id": "router-s3",
+      "from": "router",
+      "to": "b_s3",
+      "label": "/s3 前缀",
+      "variant": "emphasis",
+      "labelDy": 30
+    },
+    {
+      "id": "router-hdfs",
+      "from": "router",
+      "to": "b_hdfs",
+      "label": "/warehouse 前缀",
+      "labelDy": 30
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "最长前缀规则",
+      "items": [
+        "/s3/private 挂 glacier 后，/s3/private/cold 命中 glacier",
+        "/s3/data 不受影响——深挂载只遮蔽自己的子树"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证",
+      "items": [
+        "put 落在正确后端，其他后端零污染",
+        "重复挂载点被拒；卸载后子树从全局视图消失"
+      ]
+    }
+  ]
+}

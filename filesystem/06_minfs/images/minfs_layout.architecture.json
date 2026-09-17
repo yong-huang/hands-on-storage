@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "MinFS：16KB 磁盘上的一台完整文件系统",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/06_minfs/images/minfs_layout.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 5,
+    "origin": [
+      40,
+      96
+    ],
+    "cellW": 176,
+    "cellH": 128,
+    "gapX": 18,
+    "gapY": 42
+  },
+  "components": [
+    {
+      "id": "api_open",
+      "type": "frontend",
+      "label": "open / read / write",
+      "sublabel": "类 POSIX 文件接口",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "api_dir",
+      "type": "frontend",
+      "label": "mkdir / ls / stat",
+      "sublabel": "目录与元信息接口",
+      "row": 0,
+      "col": 3
+    },
+    {
+      "id": "resolve",
+      "type": "backend",
+      "label": "路径解析",
+      "sublabel": "/a/b → 逐级查目录项",
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "inode_mgr",
+      "type": "backend",
+      "label": "Inode 管理",
+      "sublabel": "16 个 inode · direct[8]",
+      "tag": "核心",
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "alloc",
+      "type": "backend",
+      "label": "块分配",
+      "sublabel": "First-Fit 扫位图",
+      "row": 1,
+      "col": 4
+    },
+    {
+      "id": "sb",
+      "type": "database",
+      "label": "Superblock · 1 块",
+      "sublabel": "魔数 0x4D696E46 / 空闲计数",
+      "tag": "mkfs 初始化",
+      "row": 2,
+      "col": 0
+    },
+    {
+      "id": "ibm",
+      "type": "database",
+      "label": "Inode 位图 · 1 块",
+      "sublabel": "哪些 inode 在用",
+      "row": 2,
+      "col": 1
+    },
+    {
+      "id": "itable",
+      "type": "database",
+      "label": "Inode 表 · 2 块",
+      "sublabel": "16 × (type/size/direct[8])",
+      "row": 2,
+      "col": 2
+    },
+    {
+      "id": "dbm",
+      "type": "database",
+      "label": "Data 位图 · 1 块",
+      "sublabel": "哪些数据块在用",
+      "row": 2,
+      "col": 3
+    },
+    {
+      "id": "data",
+      "type": "database",
+      "label": "数据区 · 59 块",
+      "sublabel": "文件内容 + 目录项",
+      "row": 2,
+      "col": 4
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "用户接口层（open/read/write/mkdir/ls/stat）",
+      "wraps": [
+        "api_open",
+        "api_dir"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "MinFS 核心层",
+      "wraps": [
+        "resolve",
+        "inode_mgr",
+        "alloc"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "块设备 · 64 块 × 256B = 16KB",
+      "wraps": [
+        "sb",
+        "ibm",
+        "itable",
+        "dbm",
+        "data"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "open-resolve",
+      "from": "api_open",
+      "to": "resolve",
+      "label": "打开先解析"
+    },
+    {
+      "id": "dir-inode",
+      "from": "api_dir",
+      "to": "inode_mgr",
+      "label": "目录也是 inode"
+    },
+    {
+      "id": "resolve-inode",
+      "from": "resolve",
+      "to": "inode_mgr",
+      "label": "路径 → inode 号"
+    },
+    {
+      "id": "inode-alloc",
+      "from": "inode_mgr",
+      "to": "alloc",
+      "label": "按需申请新块",
+      "labelDx": 36,
+      "labelDy": 22
+    },
+    {
+      "id": "inode-itable",
+      "from": "inode_mgr",
+      "to": "itable",
+      "label": "inode 读写",
+      "labelDy": 28
+    },
+    {
+      "id": "alloc-dbm",
+      "from": "alloc",
+      "to": "dbm",
+      "label": "翻位图"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "磁盘布局（ext2 的微缩版）",
+      "items": [
+        "[Superblock 1][Inode 位图 1][Data 位图 1][Inode 表 2][数据区 59]",
+        "单文件上限 = direct[8] × 256B = 2KB——想更大就加间接块（ext4 的路）"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证",
+      "items": [
+        "600B 的 big.bin 跨 3 个数据块：write 按字节偏移自动翻块",
+        "stat 读的是 inode 表：大小/块指针都在元数据区，与名字无关"
+      ]
+    }
+  ]
+}

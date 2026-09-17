@@ -1,0 +1,126 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "一次穿过软链的路径解析",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/09_links/images/symlink_resolve.html"
+  },
+  "lanes": [
+    {
+      "id": "req",
+      "label": "请求"
+    },
+    {
+      "id": "symlnk",
+      "label": "软链层"
+    },
+    {
+      "id": "dst",
+      "label": "目标层"
+    }
+  ],
+  "phases": [
+    {
+      "id": "p0",
+      "label": "查名",
+      "fromCol": 0,
+      "toCol": 0
+    },
+    {
+      "id": "p1",
+      "label": "读路径串，二次解析",
+      "fromCol": 1,
+      "toCol": 3,
+      "variant": "emphasis"
+    }
+  ],
+  "mainPath": [
+    "req",
+    "snode",
+    "target"
+  ],
+  "nodes": [
+    {
+      "id": "req",
+      "lane": "req",
+      "col": 0,
+      "type": "external",
+      "label": "resolve('/alias.txt')",
+      "sublabel": "open 也好 stat 也好",
+      "width": 170
+    },
+    {
+      "id": "snode",
+      "lane": "symlnk",
+      "col": 1,
+      "type": "backend",
+      "label": "symlink inode",
+      "sublabel": "内容 = '/b.txt' 路径串",
+      "tag": "独立 inode",
+      "width": 168
+    },
+    {
+      "id": "target",
+      "lane": "dst",
+      "col": 2,
+      "type": "database",
+      "label": "/b.txt 的 inode",
+      "sublabel": "真正的数据在这里",
+      "width": 158
+    },
+    {
+      "id": "fail",
+      "lane": "dst",
+      "col": 3,
+      "type": "external",
+      "label": "dangling / ELOOP",
+      "sublabel": "返回 None 或报错",
+      "width": 158
+    }
+  ],
+  "edges": [
+    {
+      "from": "req",
+      "to": "snode",
+      "label": "按名查到软链"
+    },
+    {
+      "from": "snode",
+      "to": "target",
+      "label": "取出路径串，重新解析",
+      "variant": "emphasis"
+    },
+    {
+      "from": "target",
+      "to": "fail",
+      "label": "目标已卸名",
+      "variant": "dashed"
+    },
+    {
+      "from": "snode",
+      "to": "fail",
+      "label": "自环超过 8 层",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "硬链接 vs 符号链接",
+      "items": [
+        "硬链接：同一 inode 的 nlink+1，无悬空、禁跨 fs、禁指目录",
+        "软链：独立 inode 存路径串，可跨 fs、可指目录、会悬空"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证",
+      "items": [
+        "3 名逐一卸名，nlink=0 才释放",
+        "目标删除后 alias 悬空；自环触发 ELOOP"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Alluxio 风格缓存层：Master 路由 / Worker 缓存 / UFS 回源",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/24_cache_dfs/images/layers.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 3,
+    "origin": [
+      40,
+      96
+    ],
+    "cellW": 268,
+    "cellH": 132,
+    "gapX": 24,
+    "gapY": 44
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "Client",
+      "sublabel": "读 blk-X",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "master",
+      "type": "backend",
+      "label": "Master",
+      "sublabel": "块位置元数据",
+      "tag": "只管元数据",
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Worker 缓存",
+      "sublabel": "LRU · 容量 30 块",
+      "tag": "命中 0.1ms",
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "ufs",
+      "type": "database",
+      "label": "UFS 底层存储",
+      "sublabel": "100 块数据源",
+      "tag": "回源 10ms",
+      "row": 1,
+      "col": 2
+    }
+  ],
+  "connections": [
+    {
+      "id": "c-master",
+      "from": "client",
+      "to": "master",
+      "label": "1 查块位置",
+      "labelDy": 30
+    },
+    {
+      "id": "c-worker",
+      "from": "client",
+      "to": "worker",
+      "label": "2 读缓存（命中即回）",
+      "variant": "emphasis",
+      "labelDy": 30
+    },
+    {
+      "id": "w-ufs",
+      "from": "worker",
+      "to": "ufs",
+      "label": "3 未命中回源并填充",
+      "variant": "dashed",
+      "labelDy": 30
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "真机数字（容量 30 / UFS 100 / 2000 读）",
+      "items": [
+        "均匀分布：命中率 29%；80/20 热点：命中率 77%",
+        "命中 0.1ms vs 回源 10ms——命中率是幂律杠杆"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "易错点",
+      "items": [
+        "LRU 逐出的是最久未用，不是最早进入",
+        "Master 只管元数据，数据永远不经过它"
+      ]
+    }
+  ]
+}

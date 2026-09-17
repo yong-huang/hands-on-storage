@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "经典 Paxos：两阶段与提案者竞争",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "column_fit": "spread",
+    "viewBox": [
+      1085,
+      640
+    ],
+    "output": "filesystem/19_paxos/images/two_phase.html"
+  },
+  "participants": [
+    {
+      "id": "p0",
+      "type": "external",
+      "label": "Proposer P0",
+      "sublabel": "提案值 'A' n=100"
+    },
+    {
+      "id": "p1",
+      "type": "external",
+      "label": "Proposer P1",
+      "sublabel": "提案值 'B' n=101"
+    },
+    {
+      "id": "acc",
+      "type": "backend",
+      "label": "Acceptor x5",
+      "sublabel": "多数派 = 3"
+    }
+  ],
+  "messages": [
+    {
+      "from": "p0",
+      "to": "acc",
+      "y": 170,
+      "label": "Prepare(n=100)",
+      "variant": "emphasis"
+    },
+    {
+      "from": "acc",
+      "to": "p0",
+      "y": 210,
+      "label": "Promise(100)",
+      "variant": "return"
+    },
+    {
+      "from": "p1",
+      "to": "acc",
+      "y": 252,
+      "label": "Prepare(n=101)",
+      "variant": "emphasis"
+    },
+    {
+      "from": "acc",
+      "to": "p1",
+      "y": 292,
+      "label": "Promise(101)",
+      "variant": "return"
+    },
+    {
+      "from": "p0",
+      "to": "acc",
+      "y": 340,
+      "label": "Accept(100,'A') -> 被拒（101 已承诺）",
+      "variant": "dashed"
+    },
+    {
+      "from": "p1",
+      "to": "acc",
+      "y": 388,
+      "label": "Accept(101,'B')",
+      "variant": "emphasis"
+    },
+    {
+      "from": "acc",
+      "to": "p1",
+      "y": 428,
+      "label": "Accepted x3 -> ★ CHOSEN 'B'",
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Safety 从哪来",
+      "items": [
+        "Promise 是单调防线：承诺 101 后，100 的 Accept 被物理拒绝",
+        "Phase1 读到已接受值就必须采用它——先到值不可被推翻"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（60 实例竞争）",
+      "items": [
+        "每实例恰一次 CHOSEN；A/B 都可能胜出（看时机）",
+        "两阶段交错重试可能活锁 -> 实践中固定 Leader Proposer"
+      ]
+    }
+  ]
+}

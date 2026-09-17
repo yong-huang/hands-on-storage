@@ -1,0 +1,131 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "三副本怎么放：机架感知策略与故障补齐",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/15_replica_placement/images/placement.html"
+  },
+  "lanes": [
+    {
+      "id": "entry",
+      "label": "写请求"
+    },
+    {
+      "id": "policy",
+      "label": "放置策略（HDFS 经典三步）"
+    },
+    {
+      "id": "heal",
+      "label": "故障补齐"
+    }
+  ],
+  "phases": [
+    {
+      "id": "p0",
+      "label": "到达",
+      "fromCol": 0,
+      "toCol": 0
+    },
+    {
+      "id": "p1",
+      "label": "逐副本落位",
+      "fromCol": 1,
+      "toCol": 3,
+      "variant": "emphasis"
+    },
+    {
+      "id": "p2",
+      "label": "持续可用",
+      "fromCol": 4,
+      "toCol": 4
+    }
+  ],
+  "mainPath": ["write", "r1", "r2", "r3", "monitored"],
+  "nodes": [
+    {
+      "id": "write",
+      "lane": "entry",
+      "col": 0,
+      "type": "external",
+      "label": "write(file)",
+      "sublabel": "写方在 rack-a",
+      "width": 128
+    },
+    {
+      "id": "r1",
+      "lane": "policy",
+      "col": 1,
+      "type": "backend",
+      "label": "副本1 · 本机架",
+      "sublabel": "rack-a 读局部性",
+      "width": 140
+    },
+    {
+      "id": "r2",
+      "lane": "policy",
+      "col": 2,
+      "type": "backend",
+      "label": "副本2 · 远机架",
+      "sublabel": "rack-b/c 容机架故障",
+      "width": 148
+    },
+    {
+      "id": "r3",
+      "lane": "policy",
+      "col": 3,
+      "type": "backend",
+      "label": "副本3 · 同机架另一台",
+      "sublabel": "读带宽翻倍、机架内冗余",
+      "width": 152
+    },
+    {
+      "id": "monitored",
+      "lane": "heal",
+      "col": 4,
+      "type": "database",
+      "label": "副本数巡检",
+      "sublabel": "节点死后从存活副本补齐",
+      "width": 148
+    }
+  ],
+  "edges": [
+    {
+      "from": "write",
+      "to": "r1",
+      "label": "第 1 副本"
+    },
+    {
+      "from": "r1",
+      "to": "r2"
+    },
+    {
+      "from": "r2",
+      "to": "r3"
+    },
+    {
+      "from": "r3",
+      "to": "monitored",
+      "label": "进入巡检视野"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "为什么这么放",
+      "items": [
+        "跨 2 机架：一个机架断电，数据不丢",
+        "副本 2/3 同机架：写 pipeline 只跨一次机架交换机"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证",
+      "items": [
+        "30 文件全部 3 副本、跨 >=2 机架、副本 1 在写方机架",
+        "杀光 rack-a：补齐后 30/30 恢复 3 副本"
+      ]
+    }
+  ]
+}

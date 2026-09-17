@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "I/O 追踪管线：事件 -> 聚合 -> 热力图",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "viewBox": [1060, 520],
+    "output": "filesystem/29_io_trace/images/trace_pipeline.html"
+  },
+  "stages": [
+    {
+      "label": "负载"
+    },
+    {
+      "label": "观测点"
+    },
+    {
+      "label": "聚合"
+    },
+    {
+      "label": "呈现"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "演示负载",
+      "sublabel": "open/read/write",
+      "stage": 0,
+      "row": 0
+    },
+    {
+      "id": "hook",
+      "type": "security",
+      "label": "sys.addaudithook",
+      "sublabel": "open 事件实时拦截",
+      "stage": 1,
+      "row": 0,
+      "tag": "零特权"
+    },
+    {
+      "id": "counter",
+      "type": "database",
+      "label": "(file, op) 计数",
+      "sublabel": "Counter 聚合",
+      "stage": 2,
+      "row": 0
+    },
+    {
+      "id": "heatmap",
+      "type": "external",
+      "label": "热力图",
+      "sublabel": "一眼看出读写配比",
+      "stage": 3,
+      "row": 0
+    }
+  ],
+  "flows": [
+    {
+      "from": "app",
+      "to": "hook",
+      "label": "每次 open 触发",
+      "variant": "emphasis"
+    },
+    {
+      "from": "hook",
+      "to": "counter",
+      "label": "按 (file, op) 计数"
+    },
+    {
+      "from": "counter",
+      "to": "heatmap",
+      "label": "矩阵上色"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "为什么用 audit hook",
+      "items": [
+        "strace/fs_usage 追真系统调用但受 SIP 保护",
+        "audit hook 是 Python 层等价物：零特权、跨平台、可编程"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证",
+      "items": [
+        "17 次 open 全捕获、读写配比与负载一一对应",
+        "矩阵逐格可对账——追踪系统的可信度来自可对账"
+      ]
+    }
+  ]
+}

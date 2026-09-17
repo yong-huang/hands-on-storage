@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "元数据主备切换：租约过期接管 + epoch fencing",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "column_fit": "spread",
+    "viewBox": [
+      1060,
+      560
+    ],
+    "output": "filesystem/16_meta_ha/images/failover.html"
+  },
+  "participants": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "Client",
+      "sublabel": "带 epoch 写"
+    },
+    {
+      "id": "primary",
+      "type": "backend",
+      "label": "Primary",
+      "sublabel": "持租约服务"
+    },
+    {
+      "id": "backup",
+      "type": "backend",
+      "label": "Backup",
+      "sublabel": "盯租约"
+    }
+  ],
+  "messages": [
+    {
+      "from": "client",
+      "to": "primary",
+      "y": 170,
+      "label": "write(k,v) epoch=1",
+      "variant": "emphasis"
+    },
+    {
+      "from": "primary",
+      "to": "backup",
+      "y": 214,
+      "label": "状态同步 + 续租约(80ms)"
+    },
+    {
+      "from": "primary",
+      "to": "client",
+      "y": 254,
+      "label": "ack",
+      "variant": "return"
+    },
+    {
+      "from": "primary",
+      "to": "backup",
+      "y": 302,
+      "label": "心跳消失（crash）",
+      "variant": "security"
+    },
+    {
+      "from": "backup",
+      "to": "client",
+      "y": 350,
+      "label": "租约过期 -> epoch=2，新主接受写",
+      "variant": "emphasis"
+    },
+    {
+      "from": "primary",
+      "to": "backup",
+      "y": 402,
+      "label": "旧主复活写 epoch=1 -> fencing 拒绝",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "三件套",
+      "items": [
+        "租约定生死：300ms TTL，断了就换人",
+        "epoch 定主次 / fencing 定对错：旧纪元的写物理拒绝"
+      ]
+    }
+  ]
+}

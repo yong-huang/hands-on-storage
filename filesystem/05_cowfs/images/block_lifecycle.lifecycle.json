@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "一个数据块的一生：COW 的全部秘密在引用计数里",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/05_cowfs/images/block_lifecycle.html",
+    "viewBox": [
+      1000,
+      640
+    ]
+  },
+  "lanes": [
+    {
+      "id": "main",
+      "label": "块的引用状态"
+    },
+    {
+      "id": "terminal",
+      "label": "结局"
+    }
+  ],
+  "states": [
+    {
+      "id": "fresh",
+      "type": "start",
+      "label": "新建",
+      "sublabel": "create_file 分配新块",
+      "lane": "main",
+      "col": 0,
+      "step": "01"
+    },
+    {
+      "id": "unique",
+      "type": "active",
+      "label": "独占 · ref=1",
+      "sublabel": "写入 = 原地改，零拷贝",
+      "lane": "main",
+      "col": 1,
+      "step": "02",
+      "tag": "快路径"
+    },
+    {
+      "id": "shared",
+      "type": "active",
+      "label": "共享 · ref>1",
+      "sublabel": "被快照钉住，只读",
+      "lane": "main",
+      "col": 2,
+      "step": "03",
+      "tag": "snapshot() 之后"
+    },
+    {
+      "id": "reclaim",
+      "type": "neutral",
+      "label": "可回收 · ref=0",
+      "sublabel": "删除或最后一个引用释放",
+      "lane": "terminal",
+      "col": 1
+    }
+  ],
+  "transitions": [
+    {
+      "from": "fresh",
+      "to": "unique"
+    },
+    {
+      "from": "unique",
+      "to": "shared"
+    },
+    {
+      "from": "shared",
+      "to": "unique",
+      "label": "写入触发 COW：新块出生，旧块留守",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "via": [
+        [
+          402,
+          235
+        ],
+        [
+          248,
+          235
+        ]
+      ],
+      "labelAt": [
+        325,
+        235
+      ]
+    },
+    {
+      "from": "shared",
+      "to": "reclaim",
+      "label": "ref 归零",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "COW 的判断只有一行",
+      "items": [
+        "ref == 1 → 原地写，零拷贝；ref > 1 → 分配新块，旧块 ref-1",
+        "快照因此近 O(1)：只拷文件元数据，数据块全靠引用共享"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言的三件事）",
+      "items": [
+        "写共享块前目标块 ref>1；COW 后旧块数据原封不动",
+        "restore 回旧快照，读到的仍是旧版本"
+      ]
+    }
+  ]
+}

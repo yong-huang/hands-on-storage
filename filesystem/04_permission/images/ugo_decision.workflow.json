@@ -1,0 +1,155 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "一次 write() 的权限审判：UGO 判定链",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/04_permission/images/ugo_decision.html"
+  },
+  "lanes": [
+    {
+      "id": "req",
+      "label": "请求"
+    },
+    {
+      "id": "chain",
+      "label": "UGO 判定链"
+    },
+    {
+      "id": "verdict",
+      "label": "裁决"
+    }
+  ],
+  "phases": [
+    {
+      "id": "arrive",
+      "label": "到达",
+      "fromCol": 0,
+      "toCol": 0
+    },
+    {
+      "id": "chain_phase",
+      "label": "三连问：root？owner？group？",
+      "fromCol": 1,
+      "toCol": 3,
+      "variant": "emphasis"
+    },
+    {
+      "id": "decide",
+      "label": "位与裁决",
+      "fromCol": 4,
+      "toCol": 5
+    }
+  ],
+  "mainPath": ["open", "root_gate", "who", "bits", "grant"],
+  "nodes": [
+    {
+      "id": "open",
+      "lane": "req",
+      "col": 0,
+      "type": "external",
+      "label": "open(path, 'w')",
+      "sublabel": "带着 uid/gid 和操作来",
+      "width": 148
+    },
+    {
+      "id": "root_gate",
+      "lane": "chain",
+      "col": 1,
+      "type": "security",
+      "label": "root 特权门",
+      "sublabel": "uid == 0 直接放行",
+      "tag": "无视权限位",
+      "width": 148
+    },
+    {
+      "id": "who",
+      "lane": "chain",
+      "col": 2,
+      "type": "backend",
+      "label": "匹配身份类别",
+      "sublabel": "uid 相同？属组？→ other",
+      "tag": "三选一，只取一类",
+      "width": 152
+    },
+    {
+      "id": "bits",
+      "lane": "chain",
+      "col": 3,
+      "type": "database",
+      "label": "对应类别权限位",
+      "sublabel": "rwx 三位 · 位权 4/2/1",
+      "width": 148
+    },
+    {
+      "id": "grant",
+      "lane": "verdict",
+      "col": 4,
+      "type": "security",
+      "label": "GRANT",
+      "sublabel": "perm_bits & op_bit ≠ 0",
+      "width": 132
+    },
+    {
+      "id": "deny",
+      "lane": "verdict",
+      "col": 5,
+      "type": "security",
+      "label": "DENY",
+      "sublabel": "位与为 0 → 拒绝",
+      "width": 132
+    }
+  ],
+  "edges": [
+    {
+      "from": "open",
+      "to": "root_gate",
+      "label": "进入判定"
+    },
+    {
+      "from": "root_gate",
+      "to": "who",
+      "label": "uid ≠ 0，继续"
+    },
+    {
+      "from": "root_gate",
+      "to": "grant",
+      "label": "uid = 0 直通",
+      "variant": "dashed"
+    },
+    {
+      "from": "who",
+      "to": "bits",
+      "label": "owner / group / other 三选一"
+    },
+    {
+      "from": "bits",
+      "to": "grant",
+      "label": "位上有这个权限"
+    },
+    {
+      "from": "bits",
+      "to": "deny",
+      "label": "位上没有"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "9 个位怎么读",
+      "items": [
+        "rwxr-x--- = 111 101 000 = 750：owner 全权、组可读可进、其他人没门",
+        "chmod 644 / u+x / g-w 三种写法，底层都是那 9 个位的位运算"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "易错点",
+      "items": [
+        "身份匹配只取一类：owner 属于 group 时也只看 owner 三位",
+        "root 是唯一的后门：权限位写得再死（000），root 照样读写"
+      ]
+    }
+  ]
+}

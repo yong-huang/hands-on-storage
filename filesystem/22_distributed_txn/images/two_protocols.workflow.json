@@ -1,0 +1,161 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "跨节点事务：2PC 的阻塞与 Saga 的补偿",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/22_distributed_txn/images/two_protocols.html"
+  },
+  "lanes": [
+    {
+      "id": "entry",
+      "label": "事务开始"
+    },
+    {
+      "id": "twopc",
+      "label": "2PC：先问后做"
+    },
+    {
+      "id": "saga",
+      "label": "Saga：边做边认"
+    }
+  ],
+  "phases": [
+    {
+      "id": "p0",
+      "label": "发起",
+      "fromCol": 0,
+      "toCol": 0
+    },
+    {
+      "id": "p1",
+      "label": "两种协议分岔",
+      "fromCol": 1,
+      "toCol": 2,
+      "variant": "emphasis"
+    },
+    {
+      "id": "p2",
+      "label": "结局",
+      "fromCol": 3,
+      "toCol": 4
+    }
+  ],
+  "mainPath": ["begin", "prepare", "commit", "done"],
+  "nodes": [
+    {
+      "id": "begin",
+      "lane": "entry",
+      "col": 0,
+      "type": "external",
+      "label": "改 A/B/C 三节点",
+      "sublabel": "跨节点一组写",
+      "width": 140
+    },
+    {
+      "id": "prepare",
+      "lane": "twopc",
+      "col": 1,
+      "type": "security",
+      "label": "Phase1 全员问",
+      "sublabel": "锁定资源，投 Yes/No",
+      "width": 146
+    },
+    {
+      "id": "commit",
+      "lane": "twopc",
+      "col": 2,
+      "type": "backend",
+      "label": "Phase2 下发决定",
+      "sublabel": "协调者挂 -> 阻塞",
+      "tag": "IN-DOUBT 风险",
+      "width": 150
+    },
+    {
+      "id": "saga_run",
+      "lane": "saga",
+      "col": 2,
+      "type": "backend",
+      "label": "本地事务链",
+      "sublabel": "每步立即可见",
+      "width": 140
+    },
+    {
+      "id": "done",
+      "lane": "twopc",
+      "col": 3,
+      "type": "database",
+      "label": "原子生效",
+      "sublabel": "要么全做要么不做",
+      "width": 126
+    },
+    {
+      "id": "compensated",
+      "lane": "saga",
+      "col": 3,
+      "type": "database",
+      "label": "逆序补偿",
+      "sublabel": "失败则语义冲正",
+      "width": 126
+    },
+    {
+      "id": "visible",
+      "lane": "saga",
+      "col": 4,
+      "type": "external",
+      "label": "中间态可见",
+      "sublabel": "没有隔离性",
+      "width": 126
+    }
+  ],
+  "edges": [
+    {
+      "from": "begin",
+      "to": "prepare",
+      "label": "选 2PC"
+    },
+    {
+      "from": "prepare",
+      "to": "commit",
+      "label": "全 Yes"
+    },
+    {
+      "from": "commit",
+      "to": "done"
+    },
+    {
+      "from": "begin",
+      "to": "saga_run",
+      "label": "选 Saga"
+    },
+    {
+      "from": "saga_run",
+      "to": "compensated",
+      "label": "任一步失败"
+    },
+    {
+      "from": "compensated",
+      "to": "visible",
+      "label": "代价在此"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "对照表",
+      "items": [
+        "2PC：原子性 + 阻塞（协调者单点、锁跨阶段持有）",
+        "Saga：无阻塞 + 最终一致（中间态对外可见）"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证",
+      "items": [
+        "2PC commit 阶段失败：A/B 已提交、C 缺失 -> IN-DOUBT",
+        "Saga 第 3 步失败：前两步被逆序冲正，回到事务前状态"
+      ]
+    }
+  ]
+}

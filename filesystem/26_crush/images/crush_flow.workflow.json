@@ -1,0 +1,129 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "CRUSH：对象 -> PG -> OSD，纯计算的数据分布",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/26_crush/images/crush_flow.html"
+  },
+  "lanes": [
+    {
+      "id": "entry",
+      "label": "对象"
+    },
+    {
+      "id": "pg",
+      "label": "PG 层"
+    },
+    {
+      "id": "osd",
+      "label": "OSD 层（straw 抽签 + 跨主机约束）"
+    }
+  ],
+  "phases": [
+    {
+      "id": "p0",
+      "label": "哈希",
+      "fromCol": 0,
+      "toCol": 1
+    },
+    {
+      "id": "p1",
+      "label": "规则选择",
+      "fromCol": 2,
+      "toCol": 3,
+      "variant": "emphasis"
+    }
+  ],
+  "mainPath": ["obj", "hash", "pg", "rule", "osds"],
+  "nodes": [
+    {
+      "id": "obj",
+      "lane": "entry",
+      "col": 0,
+      "type": "external",
+      "label": "对象名",
+      "sublabel": "obj-0042",
+      "width": 122
+    },
+    {
+      "id": "hash",
+      "lane": "pg",
+      "col": 1,
+      "type": "backend",
+      "label": "hash(obj)",
+      "sublabel": "md5 -> 整数",
+      "width": 122
+    },
+    {
+      "id": "pg",
+      "lane": "pg",
+      "col": 2,
+      "type": "database",
+      "label": "PG 分组",
+      "sublabel": "256 个哈希桶",
+      "tag": "pool 级配置",
+      "width": 126
+    },
+    {
+      "id": "rule",
+      "lane": "osd",
+      "col": 3,
+      "type": "backend",
+      "label": "CRUSH 规则",
+      "sublabel": "逐副本 straw 抽签",
+      "tag": "跨主机约束",
+      "width": 136
+    },
+    {
+      "id": "osds",
+      "lane": "osd",
+      "col": 4,
+      "type": "database",
+      "label": "3 个 OSD",
+      "sublabel": "3 台不同主机",
+      "width": 122
+    }
+  ],
+  "edges": [
+    {
+      "from": "obj",
+      "to": "hash"
+    },
+    {
+      "from": "hash",
+      "to": "pg",
+      "label": "取模落桶"
+    },
+    {
+      "from": "pg",
+      "to": "rule",
+      "label": "PG 走规则"
+    },
+    {
+      "from": "rule",
+      "to": "osds",
+      "label": "选出主/副本",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "与 HDFS 的流派之争",
+      "items": [
+        "HDFS：NameNode 记位置（集中元数据，查询 O(1)）",
+        "CRUSH：人人可算（无元数据中心，OSD 加入退出零登记）"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证",
+      "items": [
+        "256/256 个 PG 跨 3 主机；OSD 负载 max/min = 1.35",
+        "杀 host-0：189 个 PG 重映射，67 个一字不变"
+      ]
+    }
+  ]
+}

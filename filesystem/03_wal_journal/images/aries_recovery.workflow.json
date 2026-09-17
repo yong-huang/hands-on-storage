@@ -1,0 +1,136 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "崩溃之后：WAL 的 ARIES 三阶段恢复",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/03_wal_journal/images/aries_recovery.html"
+  },
+  "lanes": [
+    {
+      "id": "fault",
+      "label": "故障"
+    },
+    {
+      "id": "aries",
+      "label": "ARIES 恢复三阶段"
+    },
+    {
+      "id": "result",
+      "label": "结果"
+    }
+  ],
+  "phases": [
+    {
+      "id": "fault_phase",
+      "label": "崩溃",
+      "fromCol": 0,
+      "toCol": 0
+    },
+    {
+      "id": "recovery",
+      "label": "日志是唯一真相",
+      "fromCol": 1,
+      "toCol": 3,
+      "variant": "emphasis"
+    },
+    {
+      "id": "converge",
+      "label": "收敛",
+      "fromCol": 4,
+      "toCol": 4
+    }
+  ],
+  "mainPath": ["crash", "analysis", "redo", "undo", "consistent"],
+  "nodes": [
+    {
+      "id": "crash",
+      "lane": "fault",
+      "col": 0,
+      "type": "external",
+      "label": "simulate_crash()",
+      "sublabel": "内存数据全灭 · WAL 仍在",
+      "width": 150
+    },
+    {
+      "id": "analysis",
+      "lane": "aries",
+      "col": 1,
+      "type": "backend",
+      "label": "Phase 1 · Analysis",
+      "sublabel": "扫日志：谁提交了，谁没有",
+      "tag": "分类",
+      "width": 156
+    },
+    {
+      "id": "redo",
+      "lane": "aries",
+      "col": 2,
+      "type": "backend",
+      "label": "Phase 2 · Redo",
+      "sublabel": "重放已提交事务的全部写",
+      "tag": "向前滚",
+      "width": 156
+    },
+    {
+      "id": "undo",
+      "lane": "aries",
+      "col": 3,
+      "type": "backend",
+      "label": "Phase 3 · Undo",
+      "sublabel": "逆序恢复未提交事务的旧值",
+      "tag": "向后滚",
+      "width": 156
+    },
+    {
+      "id": "consistent",
+      "lane": "result",
+      "col": 4,
+      "type": "database",
+      "label": "数据一致",
+      "sublabel": "只有已提交的效果存活",
+      "width": 150
+    }
+  ],
+  "edges": [
+    {
+      "from": "crash",
+      "to": "analysis",
+      "label": "带着完整日志重启"
+    },
+    {
+      "from": "analysis",
+      "to": "redo",
+      "label": "committed = {T1, T2, T4}"
+    },
+    {
+      "from": "redo",
+      "to": "undo",
+      "label": "active = {T3}"
+    },
+    {
+      "from": "undo",
+      "to": "consistent",
+      "label": "T3 写过的块恢复旧值"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "为什么必须先写日志（Write-Ahead）",
+      "items": [
+        "改数据前先把 (block, old, new) 追加进日志，commit 记录落盘才算提交",
+        "崩溃后日志是唯一真相：有 commit → Redo 重放；没有 → Undo 回滚"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "本实验的崩溃场景（T1/T2/T4 提交，T3 活跃）",
+      "items": [
+        "恢复后：T1/T2/T4 写入的块原样保留，T3 写的 B5/B6 被抹回旧值",
+        "verify 断言：已提交的数据存活，未提交的数据像从未发生过"
+      ]
+    }
+  ]
+}

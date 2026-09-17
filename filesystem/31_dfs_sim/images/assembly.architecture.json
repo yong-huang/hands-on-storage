@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "终极串联：一台会自愈的分布式文件系统",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/31_dfs_sim/images/assembly.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 3,
+    "origin": [
+      40,
+      96
+    ],
+    "cellW": 268,
+    "cellH": 130,
+    "gapX": 24,
+    "gapY": 42
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "Client",
+      "sublabel": "统一命名空间 /",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "primary",
+      "type": "backend",
+      "label": "Primary 元数据",
+      "sublabel": "epoch=1 · 租约选主",
+      "tag": "杀掉即接管",
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "ring",
+      "type": "backend",
+      "label": "一致性哈希环",
+      "sublabel": "100 vnode / 节点",
+      "tag": "放置决策",
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "storage",
+      "type": "database",
+      "label": "5 存储节点",
+      "sublabel": "3 机架 · 3 副本",
+      "tag": "宕机照读",
+      "row": 1,
+      "col": 2
+    }
+  ],
+  "connections": [
+    {
+      "id": "c-ring",
+      "from": "client",
+      "to": "ring",
+      "label": "文件 -> 哈希归属",
+      "variant": "emphasis",
+      "labelDy": 30
+    },
+    {
+      "id": "ring-place",
+      "from": "ring",
+      "to": "storage",
+      "label": "三副本落位",
+      "labelDy": 30
+    },
+    {
+      "id": "primary-ring",
+      "from": "primary",
+      "to": "ring",
+      "label": "元数据监督",
+      "variant": "dashed",
+      "labelDy": 30
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "合奏清单",
+      "items": [
+        "命名空间(13) + 哈希环(14) + 机架感知三副本(15)",
+        "租约选主(16) + 宕机容错(15/25)——全部零件就位"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（6 断言）",
+      "items": [
+        "杀 primary：epoch=2 接管，数据 200/200 零丢失",
+        "接管后新写入照常工作——机器会自愈"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "inode 的多级索引：3 个指针放大 6 个数量级",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/08_indirect_blocks/images/pointer_tree.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 5,
+    "origin": [40, 96],
+    "cellW": 178,
+    "cellH": 132,
+    "gapX": 20,
+    "gapY": 42
+  },
+  "components": [
+    {
+      "id": "inode",
+      "type": "frontend",
+      "label": "inode",
+      "sublabel": "direct[4] + l1/l2/l3",
+      "row": 0,
+      "col": 2
+    },
+    {
+      "id": "d0",
+      "type": "backend",
+      "label": "direct[0..3]",
+      "sublabel": "前 4 块直接指",
+      "tag": "+4 块",
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "l1b",
+      "type": "backend",
+      "label": "一级间接块",
+      "sublabel": "一个块存 64 个指针",
+      "tag": "+64 块",
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "l2b",
+      "type": "backend",
+      "label": "二级间接块",
+      "sublabel": "64 x 64 个指针",
+      "tag": "+4096 块",
+      "row": 1,
+      "col": 3
+    },
+    {
+      "id": "l3b",
+      "type": "backend",
+      "label": "三级间接块",
+      "sublabel": "64 x 64 x 64",
+      "tag": "+262144 块",
+      "row": 1,
+      "col": 4
+    },
+    {
+      "id": "data",
+      "type": "database",
+      "label": "数据块 · 256B",
+      "sublabel": "读写按逻辑块号定位",
+      "row": 2,
+      "col": 2
+    }
+  ],
+  "connections": [
+    {
+      "id": "inode-d0",
+      "from": "inode",
+      "to": "d0",
+      "label": "逻辑块 0..3"
+    },
+    {
+      "id": "inode-l1",
+      "from": "inode",
+      "to": "l1b",
+      "label": "逻辑块 4..67"
+    },
+    {
+      "id": "inode-l2",
+      "from": "inode",
+      "to": "l2b",
+      "label": "再往后的 4096 块"
+    },
+    {
+      "id": "inode-l3",
+      "from": "inode",
+      "to": "l3b",
+      "label": "最深一档"
+    },
+    {
+      "id": "l1-data",
+      "from": "l1b",
+      "to": "data",
+      "label": "指针 -> 块号"
+    },
+    {
+      "id": "l3-data",
+      "from": "l3b",
+      "to": "data",
+      "label": "逐层解引用"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "容量账（256B 块 / 4B 指针）",
+      "items": [
+        "4 + 64 + 4096 + 262144 = 266308 块 = 65 MB",
+        "逐级解引用最多 3 跳，定位仍是 O(1)"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证",
+      "items": [
+        "三个跨级边界 ±512B 写入读回逐字节一致",
+        "1200B 文件 = 5 数据块 + 1 一级间接块（元数据开销可见）"
+      ]
+    }
+  ]
+}

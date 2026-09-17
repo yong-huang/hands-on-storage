@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "HDFS 写块流程：登记、流水线、确认",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "column_fit": "spread",
+    "viewBox": [
+      1085,
+      640
+    ],
+    "output": "filesystem/25_hdfs_flow/images/hdfs.html"
+  },
+  "participants": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "Client",
+      "sublabel": " rack-a"
+    },
+    {
+      "id": "nn",
+      "type": "backend",
+      "label": "NameNode",
+      "sublabel": "块位置元数据"
+    },
+    {
+      "id": "a1",
+      "type": "database",
+      "label": "dn-a1",
+      "sublabel": "rack-a"
+    },
+    {
+      "id": "bc",
+      "type": "database",
+      "label": "dn-b1/dn-c1",
+      "sublabel": "远机架"
+    }
+  ],
+  "messages": [
+    {
+      "from": "client",
+      "to": "nn",
+      "y": 170,
+      "label": "allocate(blk-i)",
+      "variant": "emphasis"
+    },
+    {
+      "from": "nn",
+      "to": "client",
+      "y": 212,
+      "label": "locations: [a1, b1, c1]",
+      "variant": "return"
+    },
+    {
+      "from": "client",
+      "to": "a1",
+      "y": 258,
+      "label": "写块数据（本机架）",
+      "variant": "emphasis"
+    },
+    {
+      "from": "a1",
+      "to": "bc",
+      "y": 304,
+      "label": "流水线转发",
+      "variant": "emphasis"
+    },
+    {
+      "from": "bc",
+      "to": "client",
+      "y": 350,
+      "label": "三副本 ack 回传",
+      "variant": "return"
+    },
+    {
+      "from": "client",
+      "to": "nn",
+      "y": 396,
+      "label": "complete(blk-i) -> 下一块"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "读路径一句话",
+      "items": [
+        "NameNode 返回按距离排序的副本列表，客户端逐块就近拼装",
+        "任一副本失联 -> 跳到列表下一台，数据不丢"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证",
+      "items": [
+        "349B -> 4 块 x3 副本、跨 2 机架、rack-a 在读序首位",
+        "杀掉 dn-b1 后仍读回一致"
+      ]
+    }
+  ]
+}

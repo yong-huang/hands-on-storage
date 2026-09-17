@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "一致性哈希：键和节点站在同一个环上",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "viewBox": [1060, 520],
+    "output": "filesystem/14_consistent_hash/images/hash_ring.html"
+  },
+  "stages": [
+    {
+      "label": "输入"
+    },
+    {
+      "label": "哈希"
+    },
+    {
+      "label": "环"
+    },
+    {
+      "label": "归属"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "key",
+      "type": "frontend",
+      "label": "key / node",
+      "sublabel": "一起散列到 0..2^32",
+      "stage": 0,
+      "row": 0
+    },
+    {
+      "id": "h",
+      "type": "backend",
+      "label": "crc32()",
+      "sublabel": "环坐标",
+      "stage": 1,
+      "row": 0
+    },
+    {
+      "id": "ring",
+      "type": "database",
+      "label": "哈希环",
+      "sublabel": "每节点 200 个 vnode",
+      "stage": 2,
+      "row": 0,
+      "tag": "二分查找"
+    },
+    {
+      "id": "owner",
+      "type": "external",
+      "label": "顺时针第一个 vnode",
+      "sublabel": "就是这把键的 owner",
+      "stage": 3,
+      "row": 0
+    }
+  ],
+  "flows": [
+    {
+      "from": "key",
+      "to": "h",
+      "label": "散列",
+      "variant": "emphasis"
+    },
+    {
+      "from": "h",
+      "to": "ring",
+      "label": "落环"
+    },
+    {
+      "from": "ring",
+      "to": "owner",
+      "label": "顺时针找邻居"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "迁移账本（1000 键真机）",
+      "items": [
+        "取模 3->4 节点：迁移 73.5%",
+        "一致性哈希：迁移 17.4%；删 node-1 只迁它的 23.8%"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "虚拟节点的作用",
+      "items": [
+        "1 vnode：负载 max/min 实测 3.8 倍",
+        "200 vnode：压到 1.10——物理节点越少越要 vnode"
+      ]
+    }
+  ]
+}

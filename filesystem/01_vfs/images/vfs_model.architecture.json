@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "VFS 双层模型：Dentry 管名字，Inode 管数据",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/01_vfs/images/vfs_model.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 6,
+    "origin": [40, 100],
+    "cellW": 192,
+    "cellH": 140,
+    "gapX": 20,
+    "gapY": 46
+  },
+  "components": [
+    {
+      "id": "d_root",
+      "type": "frontend",
+      "label": "/ （根 Dentry）",
+      "sublabel": "路径解析起点",
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "d_dir",
+      "type": "backend",
+      "label": "/home/user/",
+      "sublabel": "目录 Dentry · 子表",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "d_file1",
+      "type": "backend",
+      "label": "file1.txt",
+      "sublabel": "普通 Dentry",
+      "row": 0,
+      "col": 2
+    },
+    {
+      "id": "d_hard",
+      "type": "backend",
+      "label": "file1_hard.txt",
+      "sublabel": "另一个名字",
+      "tag": "硬链接 Dentry",
+      "row": 0,
+      "col": 3
+    },
+    {
+      "id": "d_soft",
+      "type": "backend",
+      "label": "file2_link.log",
+      "sublabel": "type=symlink",
+      "tag": "符号链接 Dentry",
+      "row": 0,
+      "col": 4
+    },
+    {
+      "id": "d_mnt",
+      "type": "backend",
+      "label": "usb/",
+      "sublabel": "挂载点 Dentry",
+      "row": 0,
+      "col": 5
+    },
+    {
+      "id": "i_file1",
+      "type": "database",
+      "label": "inode #41",
+      "sublabel": "大小/权限/数据块指针",
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "i_soft",
+      "type": "database",
+      "label": "inode #77",
+      "sublabel": "内容 = 目标路径字符串",
+      "row": 1,
+      "col": 4
+    },
+    {
+      "id": "i_usb",
+      "type": "database",
+      "label": "inode #90",
+      "sublabel": "来自 /dev/usb 根目录",
+      "row": 1,
+      "col": 5
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Dentry 层 · 命名空间（文件名 → inode 的路标树）",
+      "wraps": ["d_root", "d_dir", "d_file1", "d_hard", "d_soft", "d_mnt"]
+    },
+    {
+      "kind": "region",
+      "label": "Inode 表 · 元数据（与名字彻底解耦）",
+      "wraps": ["i_file1", "i_soft", "i_usb"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "root-dir",
+      "from": "d_root",
+      "to": "d_dir",
+      "label": "子表逐级下查"
+    },
+    {
+      "id": "file1-inode",
+      "from": "d_file1",
+      "to": "i_file1",
+      "label": "名字 → inode",
+      "labelDy": 40
+    },
+    {
+      "id": "hard-inode",
+      "from": "d_hard",
+      "to": "i_file1",
+      "label": "硬链接：共享同一 inode",
+      "variant": "emphasis",
+      "labelDy": 40
+    },
+    {
+      "id": "soft-inode",
+      "from": "d_soft",
+      "to": "i_soft",
+      "label": "符号链接：自有 inode",
+      "labelDy": 40
+    },
+    {
+      "id": "mnt-inode",
+      "from": "d_mnt",
+      "to": "i_usb",
+      "label": "挂载：inode 引用替换",
+      "variant": "emphasis",
+      "labelDy": 40
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "硬链接 vs 符号链接",
+      "items": [
+        "硬链接：多对一共享 inode，删除一个名字只是引用计数 -1",
+        "符号链接：独立 inode，内容是路径字符串，可跨文件系统、可指目录"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "挂载的本质",
+      "items": [
+        "把挂载点 Dentry 的 inode 引用替换为源目录的 inode",
+        "此后访问 usb/ 读到的全是 /dev/usb 的内容——路径不变，inode 已换"
+      ]
+    }
+  ]
+}

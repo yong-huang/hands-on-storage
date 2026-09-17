@@ -1,0 +1,131 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "同一棵树，两种走法：队列与栈决定遍历性格",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/07_bfs_dfs/images/traversal.html"
+  },
+  "lanes": [
+    {
+      "id": "entry",
+      "label": "入口"
+    },
+    {
+      "id": "bfs",
+      "label": "BFS · 队列 FIFO"
+    },
+    {
+      "id": "dfs",
+      "label": "DFS · 栈 LIFO"
+    }
+  ],
+  "phases": [
+    {
+      "id": "p0",
+      "label": "入口",
+      "fromCol": 0,
+      "toCol": 0
+    },
+    {
+      "id": "p1",
+      "label": "数据结构决定性格",
+      "fromCol": 1,
+      "toCol": 2,
+      "variant": "emphasis"
+    }
+  ],
+  "mainPath": [
+    "root",
+    "stack",
+    "deep"
+  ],
+  "nodes": [
+    {
+      "id": "root",
+      "lane": "entry",
+      "col": 0,
+      "type": "external",
+      "label": "根目录",
+      "sublabel": "遍历入口",
+      "width": 170
+    },
+    {
+      "id": "queue",
+      "lane": "bfs",
+      "col": 1,
+      "type": "backend",
+      "label": "FIFO 队列",
+      "sublabel": "popleft() 队头出",
+      "width": 200
+    },
+    {
+      "id": "level",
+      "lane": "bfs",
+      "col": 2,
+      "type": "backend",
+      "label": "按层推进",
+      "sublabel": "整层处理完才下一层",
+      "tag": "find 默认观感",
+      "width": 226
+    },
+    {
+      "id": "stack",
+      "lane": "dfs",
+      "col": 1,
+      "type": "backend",
+      "label": "LIFO 栈",
+      "sublabel": "pop() 栈顶弹",
+      "width": 200
+    },
+    {
+      "id": "deep",
+      "lane": "dfs",
+      "col": 2,
+      "type": "backend",
+      "label": "一头扎到底",
+      "sublabel": "父子相邻访问",
+      "tag": "-depth / 拷贝",
+      "width": 226
+    }
+  ],
+  "edges": [
+    {
+      "from": "root",
+      "to": "queue",
+      "label": "入队"
+    },
+    {
+      "from": "root",
+      "to": "stack",
+      "label": "入栈"
+    },
+    {
+      "from": "queue",
+      "to": "level"
+    },
+    {
+      "from": "stack",
+      "to": "deep"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "顺序差在哪",
+      "items": [
+        "BFS 层序：整层扫完再下一层",
+        "DFS 先序：先扎到底，再回头"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（20 节点）",
+      "items": [
+        "BFS 的 level 序列全程不减",
+        "DFS 相邻父子对 8 处 > BFS 的 4 处"
+      ]
+    }
+  ]
+}

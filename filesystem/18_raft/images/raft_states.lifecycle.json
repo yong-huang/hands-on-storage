@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Raft 节点的三态一生：follower / candidate / leader",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/18_raft/images/raft_states.html",
+    "viewBox": [
+      1085,
+      566
+    ]
+  },
+  "lanes": [
+    {
+      "id": "main",
+      "label": "节点的角色状态"
+    }
+  ],
+  "states": [
+    {
+      "id": "follower",
+      "type": "start",
+      "label": "follower",
+      "sublabel": "选举超时则发起参选",
+      "lane": "main",
+      "col": 0,
+      "step": "01"
+    },
+    {
+      "id": "candidate",
+      "type": "decision",
+      "label": "candidate",
+      "sublabel": "term+1，向所有人拉票",
+      "lane": "main",
+      "col": 1,
+      "step": "02",
+      "tag": "选举超时触发"
+    },
+    {
+      "id": "leader",
+      "type": "active",
+      "label": "leader",
+      "sublabel": "心跳 + 日志复制",
+      "lane": "main",
+      "col": 2,
+      "step": "03",
+      "tag": "多数派选票上位"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "follower",
+      "to": "candidate"
+    },
+    {
+      "from": "candidate",
+      "to": "leader",
+      "label": "多数派选票",
+      "variant": "emphasis",
+      "labelDy": 74
+    },
+    {
+      "from": "candidate",
+      "to": "follower",
+      "label": "发现更高 term 的 leader",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "via": [
+        [
+          248,
+          238
+        ],
+        [
+          94,
+          238
+        ]
+      ],
+      "labelAt": [
+        248,
+        238
+      ]
+    },
+    {
+      "from": "leader",
+      "to": "follower",
+      "label": "被更高 term 逼退",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "via": [
+        [
+          402,
+          282
+        ],
+        [
+          94,
+          282
+        ]
+      ],
+      "labelAt": [
+        248,
+        282
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "安全性的三根支柱",
+      "items": [
+        "一任期一票 -> 每 term 至多一个 leader",
+        "多数派才当选 -> 分区的小侧不会被误选",
+        "日志对新才投票 -> 已提交条目永远不会被覆盖"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（5 节点种子 42）",
+      "items": [
+        "选主 11 ticks（先经历一次选票分裂，term 2 才选出）",
+        "杀主后 26 ticks 接管；已提交前缀逐字节一致"
+      ]
+    }
+  ]
+}

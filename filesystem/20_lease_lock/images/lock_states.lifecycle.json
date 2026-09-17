@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "一把租约锁的一生：无主 / 持有 / 到期转手",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/20_lease_lock/images/lock_states.html",
+    "viewBox": [
+      1085,
+      566
+    ]
+  },
+  "lanes": [
+    {
+      "id": "main",
+      "label": "锁的状态"
+    }
+  ],
+  "states": [
+    {
+      "id": "free",
+      "type": "start",
+      "label": "无主",
+      "sublabel": "acquire 可授予",
+      "lane": "main",
+      "col": 0,
+      "step": "01"
+    },
+    {
+      "id": "held",
+      "type": "active",
+      "label": "持有中 · token=n",
+      "sublabel": "TTL 内续期保活",
+      "lane": "main",
+      "col": 1,
+      "step": "02",
+      "tag": "fencing 凭证"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "free",
+      "to": "held",
+      "labelDy": 60
+    },
+    {
+      "from": "held",
+      "to": "free",
+      "label": "release 主动释放 / TTL 过期自动转手（新 token = 旧 + 1）",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "via": [
+        [
+          248,
+          224
+        ],
+        [
+          94,
+          224
+        ]
+      ],
+      "labelAt": [
+        248,
+        224
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "三个真相",
+      "items": [
+        "锁会过期：GC 停顿超 TTL，锁自动转手",
+        "令牌单调：每次授予 token+1，新令牌大于一切旧令牌",
+        "存储端是把门人：旧令牌的迟到写被物理拒绝"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证",
+      "items": [
+        "A 停顿 11 拍（TTL=10）后锁转给 B（token 1->2）",
+        "A 的迟到写被存储端拒绝——互斥在故障下依然成立"
+      ]
+    }
+  ]
+}

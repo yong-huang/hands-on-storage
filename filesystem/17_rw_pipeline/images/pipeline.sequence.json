@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "GFS 式流水线写：字节只在客户端上行跑一遍",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "column_fit": "spread",
+    "viewBox": [
+      1085,
+      620
+    ],
+    "output": "filesystem/17_rw_pipeline/images/pipeline.html"
+  },
+  "participants": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "Client",
+      "sublabel": "上行 12MB/s"
+    },
+    {
+      "id": "a1",
+      "type": "backend",
+      "label": "dn-a1",
+      "sublabel": "同机架 54MB/s"
+    },
+    {
+      "id": "b1",
+      "type": "backend",
+      "label": "dn-b1",
+      "sublabel": "跨机架 30MB/s"
+    },
+    {
+      "id": "c1",
+      "type": "backend",
+      "label": "dn-c1",
+      "sublabel": "跨机架 30MB/s"
+    }
+  ],
+  "messages": [
+    {
+      "from": "client",
+      "to": "a1",
+      "y": 170,
+      "label": "64MB（上行只此一遍 5.33s）",
+      "variant": "emphasis"
+    },
+    {
+      "from": "a1",
+      "to": "b1",
+      "y": 222,
+      "label": "边收边转发 2.13s"
+    },
+    {
+      "from": "b1",
+      "to": "c1",
+      "y": 268,
+      "label": "继续转发 2.13s"
+    },
+    {
+      "from": "c1",
+      "to": "b1",
+      "y": 318,
+      "label": "ack",
+      "variant": "return"
+    },
+    {
+      "from": "b1",
+      "to": "a1",
+      "y": 356,
+      "label": "ack",
+      "variant": "return"
+    },
+    {
+      "from": "a1",
+      "to": "client",
+      "y": 394,
+      "label": "三副本全部确认 9.6s",
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "对照（64MB x3 副本真机数字）",
+      "items": [
+        "流水线 9.60s vs 星型 16.00s —— 加速 1.67x",
+        "读：同机架副本 1.19s，最远副本 2.13s，就近读快 1.8x"
+      ]
+    }
+  ]
+}

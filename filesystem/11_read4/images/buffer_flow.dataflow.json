@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "read4 管线：内部 buf4 把多读的尾巴留到下次",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/11_read4/images/buffer_flow.html",
+    "viewBox": [
+      1060,
+      520
+    ]
+  },
+  "stages": [
+    {
+      "label": "数据源"
+    },
+    {
+      "label": "底层接口"
+    },
+    {
+      "label": "应用层 buffer"
+    },
+    {
+      "label": "调用方"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "file",
+      "type": "database",
+      "label": "file / socket",
+      "sublabel": "底层数据源",
+      "stage": 0,
+      "row": 0
+    },
+    {
+      "id": "r4",
+      "type": "backend",
+      "label": "read4()",
+      "sublabel": "每次最多 4B，可能不足",
+      "stage": 1,
+      "row": 0,
+      "tag": "partial read"
+    },
+    {
+      "id": "buf4",
+      "type": "database",
+      "label": "内部 buf4",
+      "sublabel": "read-ahead 尾巴 0..3B",
+      "stage": 2,
+      "row": 0
+    },
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "read(n)",
+      "sublabel": "应用要 n 字节",
+      "stage": 3,
+      "row": 0
+    }
+  ],
+  "flows": [
+    {
+      "from": "file",
+      "to": "r4",
+      "label": "按块供给",
+      "variant": "emphasis"
+    },
+    {
+      "from": "r4",
+      "to": "buf4",
+      "label": "尾巴留此",
+      "variant": "emphasis",
+      "labelDy": 34,
+      "classification": "read-ahead 0..3B"
+    },
+    {
+      "from": "buf4",
+      "to": "app",
+      "label": "残留优先",
+      "labelDy": 34,
+      "classification": "先付残留再取新"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "两版实现的分水岭",
+      "items": [
+        "v1 read_n：没有 buf4，多读的尾巴只能丢弃（pos 跳到 4 的倍数）",
+        "v2 Read4Buffer：buf4 跨调用续读，随机请求序列拼回原文"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证",
+      "items": [
+        "5 组随机切分请求逐字节复原 37B 文本；EOF 后读稳定为空",
+        "PeekingIterator：peek 幂等不消耗，next 才推进"
+      ]
+    }
+  ]
+}

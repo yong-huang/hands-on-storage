@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "FUSE 调度：VFS 调用穿越内核边界抵达用户态",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "column_fit": "spread",
+    "viewBox": [
+      1085,
+      620
+    ],
+    "output": "filesystem/28_fuse/images/dispatch.html"
+  },
+  "participants": [
+    {
+      "id": "proc",
+      "type": "external",
+      "label": "用户进程",
+      "sublabel": "ls / cat"
+    },
+    {
+      "id": "vfs",
+      "type": "backend",
+      "label": "内核 VFS",
+      "sublabel": "dentry / inode"
+    },
+    {
+      "id": "dev",
+      "type": "messagebus",
+      "label": "/dev/fuse",
+      "sublabel": "协议通道"
+    },
+    {
+      "id": "fs",
+      "type": "frontend",
+      "label": "用户态 FS 进程",
+      "sublabel": "FuseFS 回调"
+    }
+  ],
+  "messages": [
+    {
+      "from": "proc",
+      "to": "vfs",
+      "y": 170,
+      "label": "cat /docs/a.txt",
+      "variant": "emphasis"
+    },
+    {
+      "from": "vfs",
+      "to": "dev",
+      "y": 218,
+      "label": "FUSE_GETATTR / FUSE_READ"
+    },
+    {
+      "from": "dev",
+      "to": "fs",
+      "y": 264,
+      "label": "回调分发",
+      "variant": "emphasis"
+    },
+    {
+      "from": "fs",
+      "to": "dev",
+      "y": 312,
+      "label": "getattr -> st_mode/st_size",
+      "variant": "return"
+    },
+    {
+      "from": "dev",
+      "to": "vfs",
+      "y": 358,
+      "label": "填充 VFS 结构",
+      "variant": "return"
+    },
+    {
+      "from": "vfs",
+      "to": "proc",
+      "y": 404,
+      "label": "read 返回文件内容",
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "FUSE 税",
+      "items": [
+        "每次 VFS 操作穿越内核边界两次（进 + 出）",
+        "用户态实现换来的：开发效率、崩溃隔离、非 root 可写协议"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "诚实边界",
+      "items": [
+        "真挂载需要内核 FUSE 模块（macOS: macFUSE / Linux: /dev/fuse）",
+        "本实验用 KernelShim 模拟调度，回调签名与 fusepy 对齐"
+      ]
+    }
+  ]
+}

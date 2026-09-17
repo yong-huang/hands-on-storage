@@ -1,0 +1,5 @@
+trace_demo_a.log,trace_demo_b.log,trace_demo_c.dat
+append,read,write
+0,5,1
+2,3,1
+4,0,1

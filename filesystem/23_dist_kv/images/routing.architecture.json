@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "真 TCP 三节点 KV：客户端哈希路由",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/23_dist_kv/images/routing.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 3,
+    "origin": [
+      40,
+      96
+    ],
+    "cellW": 268,
+    "cellH": 130,
+    "gapX": 24,
+    "gapY": 42
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "Client",
+      "sublabel": "hash(key) -> bisect 环查",
+      "tag": "路由在客户端",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "n0",
+      "type": "database",
+      "label": "kv-node-0 :7301",
+      "sublabel": "行协议 SET/GET/STATS",
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "n1",
+      "type": "database",
+      "label": "kv-node-1 :7302",
+      "sublabel": "同上，数据互不可见",
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "n2",
+      "type": "database",
+      "label": "kv-node-2 :7303",
+      "sublabel": "同上，真 TCP 端口",
+      "row": 1,
+      "col": 2
+    }
+  ],
+  "connections": [
+    {
+      "id": "c-n0",
+      "from": "client",
+      "to": "n0",
+      "label": "命中才发",
+      "labelDy": 30
+    },
+    {
+      "id": "c-n1",
+      "from": "client",
+      "to": "n1",
+      "label": "key -> 环 -> 端口",
+      "labelDy": 30
+    },
+    {
+      "id": "c-n2",
+      "from": "client",
+      "to": "n2",
+      "label": "直连 owner",
+      "labelDy": 30
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "与实验 14 的关系",
+      "items": [
+        "同一套一致性哈希，这次经过真 TCP 栈",
+        "gRPC/protobuf 换成了零依赖行协议——语义不变"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证",
+      "items": [
+        "数据只落在 owner：其余节点 GET 全部 MISS",
+        "50 键随机值经 TCP 写入读回逐键一致"
+      ]
+    }
+  ]
+}

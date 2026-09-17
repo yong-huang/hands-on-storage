@@ -8,6 +8,7 @@
 | 目录 | 主题 | 状态 |
 |------|------|------|
 | [`mini-store/`](mini-store/) | 分布式对象存储（30 个实验，S3 兼容，Raft 元数据，副本/EC，自愈） | ✅ v1.0 |
+| [`filesystem/`](filesystem/) | 单机文件系统（6 个实验：VFS → 块管理 → WAL → 权限 → COW → MinFS 整机） | ✅ v1.0 |
 
 ## 结构约定
 

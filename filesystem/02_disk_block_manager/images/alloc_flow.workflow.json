@@ -1,0 +1,158 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "一次 allocate(n) 的旅程：三种适应策略怎么挑空闲区间",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/02_disk_block_manager/images/alloc_flow.html"
+  },
+  "lanes": [
+    {
+      "id": "api",
+      "label": "调用方"
+    },
+    {
+      "id": "scan",
+      "label": "位图扫描"
+    },
+    {
+      "id": "work",
+      "label": "策略选择与记账"
+    }
+  ],
+  "phases": [
+    {
+      "id": "locate",
+      "label": "定位",
+      "fromCol": 0,
+      "toCol": 1
+    },
+    {
+      "id": "decide",
+      "label": "决策：三选一",
+      "fromCol": 2,
+      "toCol": 4,
+      "variant": "emphasis"
+    },
+    {
+      "id": "settle",
+      "label": "记账",
+      "fromCol": 5,
+      "toCol": 5
+    }
+  ],
+  "mainPath": [
+    "req",
+    "regions",
+    "bf",
+    "mark"
+  ],
+  "nodes": [
+    {
+      "id": "req",
+      "lane": "api",
+      "col": 0,
+      "type": "external",
+      "label": "allocate(size)",
+      "sublabel": "请求 n 个连续块",
+      "width": 138
+    },
+    {
+      "id": "regions",
+      "lane": "scan",
+      "col": 1,
+      "type": "backend",
+      "label": "扫描空闲区间",
+      "sublabel": "顺序扫位图 → [start,end,len]",
+      "tag": "O(n) 一趟",
+      "width": 150
+    },
+    {
+      "id": "ff",
+      "lane": "work",
+      "col": 2,
+      "type": "backend",
+      "label": "First Fit",
+      "sublabel": "第一个放得下的",
+      "tag": "最快，低位易碎片",
+      "width": 140
+    },
+    {
+      "id": "bf",
+      "lane": "work",
+      "col": 3,
+      "type": "backend",
+      "label": "Best Fit",
+      "sublabel": "最小的放得下的",
+      "tag": "碎片最少",
+      "width": 140
+    },
+    {
+      "id": "wf",
+      "lane": "work",
+      "col": 4,
+      "type": "backend",
+      "label": "Worst Fit",
+      "sublabel": "最大的放得下的",
+      "tag": "保大块，切出中碎片",
+      "width": 140
+    },
+    {
+      "id": "mark",
+      "lane": "work",
+      "col": 5,
+      "type": "backend",
+      "label": "登记位图",
+      "sublabel": "bitmap[start..end]=1 · 重算碎片评分",
+      "width": 138
+    }
+  ],
+  "edges": [
+    {
+      "from": "req",
+      "to": "regions",
+      "label": "带 n 找家"
+    },
+    {
+      "from": "regions",
+      "to": "ff",
+      "label": "同一份区间列表"
+    },
+    {
+      "from": "regions",
+      "to": "bf",
+      "label": "同一份区间列表"
+    },
+    {
+      "from": "regions",
+      "to": "wf",
+      "label": "同一份区间列表"
+    },
+    {
+      "from": "bf",
+      "to": "mark",
+      "label": "选中区间"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "三种策略的真机对比（256 块 · 种子 42）",
+      "items": [
+        "Best Fit 碎片评分 0.365 —— 最低，区间被塞得最满",
+        "First Fit 0.426，Worst Fit 0.482 —— 大块被切，碎片最多",
+        "三策略利用率接近：差别不在用了多少，在剩下的还连不连续"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "易错点",
+      "items": [
+        "分配要求连续 n 块——零散空闲再多也救不了大文件",
+        "碎片化评分只看空闲区间数，与利用率是两个独立指标",
+        "扫描后找不到放得下的区间 → 直接分配失败（时间线图表现为'平台'）"
+      ]
+    }
+  ]
+}

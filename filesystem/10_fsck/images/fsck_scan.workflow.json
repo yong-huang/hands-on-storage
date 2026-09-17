@@ -1,0 +1,131 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "fsck 的对账流水线：三张账本两两核对",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/10_fsck/images/fsck_scan.html"
+  },
+  "lanes": [
+    {
+      "id": "entry",
+      "label": "入口"
+    },
+    {
+      "id": "passes",
+      "label": "对账通道（逐趟扫描）"
+    },
+    {
+      "id": "out",
+      "label": "结局"
+    }
+  ],
+  "phases": [
+    {
+      "id": "p0",
+      "label": "进入",
+      "fromCol": 0,
+      "toCol": 0
+    },
+    {
+      "id": "p1",
+      "label": "三趟对账",
+      "fromCol": 1,
+      "toCol": 3,
+      "variant": "emphasis"
+    },
+    {
+      "id": "p2",
+      "label": "收敛",
+      "fromCol": 4,
+      "toCol": 4
+    }
+  ],
+  "mainPath": ["scan", "pass1", "pass2", "pass3", "result"],
+  "nodes": [
+    {
+      "id": "scan",
+      "lane": "entry",
+      "col": 0,
+      "type": "external",
+      "label": "fsck -n / -y",
+      "sublabel": "只读检查或顺手修复",
+      "width": 140
+    },
+    {
+      "id": "pass1",
+      "lane": "passes",
+      "col": 1,
+      "type": "backend",
+      "label": "nlink 对账",
+      "sublabel": "inode 字段 vs 目录项实数",
+      "width": 148
+    },
+    {
+      "id": "pass2",
+      "lane": "passes",
+      "col": 2,
+      "type": "backend",
+      "label": "块归属对账",
+      "sublabel": "每个块至多一个 inode",
+      "width": 148
+    },
+    {
+      "id": "pass3",
+      "lane": "passes",
+      "col": 3,
+      "type": "backend",
+      "label": "孤儿处置",
+      "sublabel": "无主 inode 挂到 lost+found",
+      "width": 150
+    },
+    {
+      "id": "result",
+      "lane": "out",
+      "col": 4,
+      "type": "database",
+      "label": "三账本一致",
+      "sublabel": "目录项 / inode / 块表",
+      "width": 140
+    }
+  ],
+  "edges": [
+    {
+      "from": "scan",
+      "to": "pass1",
+      "label": "开扫"
+    },
+    {
+      "from": "pass1",
+      "to": "pass2"
+    },
+    {
+      "from": "pass2",
+      "to": "pass3"
+    },
+    {
+      "from": "pass3",
+      "to": "result",
+      "label": "全部通过"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "三类错误对应三趟",
+      "items": [
+        "E1 nlink 错：目录项计数与字段不符",
+        "E2 块双引用：复制副本 / E3 孤儿：挂回 lost+found"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证",
+      "items": [
+        "注入的 3 处错误全被发现；-n 模式零改动",
+        "修复后不变量成立：无孤儿 / 无双引用 / 无泄漏块"
+      ]
+    }
+  ]
+}

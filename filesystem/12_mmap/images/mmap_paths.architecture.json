@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "mmap：两条 I/O 路径，一份页缓存",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "filesystem/12_mmap/images/mmap_paths.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 4,
+    "origin": [
+      40,
+      100
+    ],
+    "cellW": 200,
+    "cellH": 138,
+    "gapX": 22,
+    "gapY": 46
+  },
+  "components": [
+    {
+      "id": "app_r",
+      "type": "frontend",
+      "label": "read() / write()",
+      "sublabel": "搬运语义",
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "app_m",
+      "type": "frontend",
+      "label": "mmap 指针",
+      "sublabel": "解引用即访问",
+      "row": 0,
+      "col": 3
+    },
+    {
+      "id": "ubuf",
+      "type": "database",
+      "label": "用户态缓冲区",
+      "sublabel": "应用自己的内存",
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "kpc",
+      "type": "database",
+      "label": "page cache",
+      "sublabel": "内核的唯一真本",
+      "tag": "mmap 与它共享页",
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "disk",
+      "type": "database",
+      "label": "磁盘文件",
+      "sublabel": "持久真相",
+      "row": 1,
+      "col": 3
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "用户态",
+      "wraps": [
+        "app_r",
+        "app_m",
+        "ubuf"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "内核",
+      "wraps": [
+        "kpc"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "硬件",
+      "wraps": [
+        "disk"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "r-ubuf",
+      "from": "app_r",
+      "to": "ubuf",
+      "label": "显式拷贝",
+      "labelDy": 26
+    },
+    {
+      "id": "ubuf-kpc",
+      "from": "ubuf",
+      "to": "kpc",
+      "label": "再拷一次",
+      "labelDy": 40
+    },
+    {
+      "id": "m-kpc",
+      "from": "app_m",
+      "to": "kpc",
+      "label": "映射共享，零拷贝",
+      "variant": "emphasis"
+    },
+    {
+      "id": "kpc-disk",
+      "from": "kpc",
+      "to": "disk",
+      "label": "缺页调入 / 脏页回写",
+      "variant": "dashed",
+      "labelDy": 40
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "为什么 mmap 不总是更快",
+      "items": [
+        "省下系统调用，但引入缺页与 TLB 开销",
+        "实测（Python）：随机 500 次 4KB，mmap 反而慢于 seek+read——解释器开销吃掉收益"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证",
+      "items": [
+        "映射内写入 flush 后，read 通道原样可见",
+        "空文件 length=0 映射直接 ValueError——映射不是 read 替身"
+      ]
+    }
+  ]
+}
