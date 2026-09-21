@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "自适应压缩档位机：采样定目标，迟滞限步长",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/10_adaptive_compression/images/level_machine.html",
+    "viewBox": [1000, 640]
+  },
+  "lanes": [
+    { "id": "main", "label": "压缩档位" },
+    { "id": "input", "label": "决策输入" }
+  ],
+  "states": [
+    { "id": "l0", "type": "neutral", "label": "L0 none 不压缩", "sublabel": "1.0x · cpu 0%", "lane": "main", "col": 0, "tag": "保 CPU" },
+    { "id": "l1", "type": "start", "label": "L1 LZ4 快档", "sublabel": "4.03x · cpu 5%", "lane": "main", "col": 1, "step": "01" },
+    { "id": "l2", "type": "active", "label": "L2 ZSTD-1 甜点", "sublabel": "6.65x · cpu 12%", "lane": "main", "col": 2, "step": "02" },
+    { "id": "l3", "type": "active", "label": "L3 ZSTD-19 深压", "sublabel": "9.55x · cpu 45%", "lane": "main", "col": 3, "step": "03", "tag": "拼命省" },
+    { "id": "sample", "type": "decision", "label": "采样 (CPU, IO)", "sublabel": "每周期算出目标档位", "lane": "input", "col": 1, "width": 118 }
+  ],
+  "transitions": [
+    { "from": "l1", "to": "l2", "label": "升 +1 档", "labelAt": [325, 202] },
+    { "from": "l2", "to": "l3", "label": "升 +1 档", "labelAt": [479, 202] },
+    { "from": "l2", "to": "l1", "label": "降 -1 档", "labelAt": [325, 122] },
+    { "from": "l1", "to": "l0", "label": "降 -1 档", "labelAt": [171, 122] },
+    { "from": "sample", "to": "l0", "label": "CPU>0.8 → 目标 L0", "variant": "dashed", "fromSide": "top", "toSide": "bottom" },
+    { "from": "sample", "to": "l3", "label": "IO≥0.7 → 目标 L3", "variant": "dashed", "fromSide": "top", "toSide": "bottom", "via": [[556, 233]] }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "每周期采样 (CPU, IO) 算出目标档位，实际档位最多挪 1 档",
+        "升档省字节、降档保 CPU：L0↔L1、L2↔L3 同样双向互转"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "L1 连喂目标 L3 需 2 周期爬满；60 周期相邻变化全部 ≤ 1 档",
+        "写盘 1286MB / 基线 3840MB，节省 66.5%"
+      ]
+    }
+  ]
+}

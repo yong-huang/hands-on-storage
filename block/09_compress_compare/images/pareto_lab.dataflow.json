@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "压缩算法对比实验室：从字节流到 Pareto 前沿",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/09_compress_compare/images/pareto_lab.html",
+    "viewBox": [1000, 620]
+  },
+  "stages": [
+    { "label": "数据集" },
+    { "label": "算法" },
+    { "label": "测量" },
+    { "label": "分析" }
+  ],
+  "nodes": [
+    { "id": "text", "type": "external", "label": "文本", "sublabel": "4MB 高度重复", "stage": 0, "row": 0, "width": 130 },
+    { "id": "jsonlog", "type": "external", "label": "JSON 日志", "sublabel": "4MB 真实负载", "stage": 0, "row": 1, "width": 130 },
+    { "id": "rand", "type": "external", "label": "随机数据", "sublabel": "4MB 不可压缩", "stage": 0, "row": 2, "width": 130 },
+    { "id": "algos", "type": "backend", "label": "算法注册表", "sublabel": "LZ4→GZIP-9 六档", "stage": 1, "row": 1, "width": 130, "tag": "×6" },
+    { "id": "bench", "type": "backend", "label": "best-of-3 计时", "sublabel": "18 组取最优", "stage": 2, "row": 1, "width": 130 },
+    { "id": "points", "type": "database", "label": "(压缩率, 吞吐)", "sublabel": "18 个测量点", "stage": 3, "row": 1, "width": 130 },
+    { "id": "frontier", "type": "backend", "label": "Pareto 前沿", "sublabel": "不被支配点连线", "stage": 3, "row": 3, "width": 130, "tag": "选型工作点" }
+  ],
+  "flows": [
+    { "from": "text", "to": "algos", "label": "喂入", "route": "top-channel", "toSide": "top" },
+    { "from": "jsonlog", "to": "algos", "label": "喂入", "route": "straight" },
+    { "from": "rand", "to": "algos", "label": "喂入", "route": "bottom-channel", "toSide": "bottom" },
+    { "from": "algos", "to": "bench", "label": "逐组合压缩", "variant": "emphasis", "route": "straight" },
+    { "from": "bench", "to": "points", "label": "记录耗时与体积", "variant": "emphasis", "route": "straight" },
+    { "from": "points", "to": "frontier", "label": "支配判定：二维都 ≥ 即被支配", "variant": "emphasis", "route": "vertical-channel", "labelDy": 26 }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "前沿点 = 想再压一半就得显著变慢，反之亦然",
+        "前沿内的点被支配，永远不该选"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "6 种算法配置",
+      "items": [
+        "LZ4 / LZ4-HC / ZSTD-1 / ZSTD-19 / GZIP-1 / GZIP-9",
+        "JSON 日志实测：ZSTD-1 甜点 6.65x @ 1142 MB/s"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "18 次压缩解压全部字节级还原，0 错误",
+        "随机数据 6 算法压缩率 ≈ 1.0；LZ4 比 GZIP-9 快 45 倍"
+      ]
+    }
+  ]
+}

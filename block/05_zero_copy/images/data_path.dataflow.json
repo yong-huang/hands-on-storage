@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "数据路径对比：传统 read/write vs mmap（近零拷贝）",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/05_zero_copy/images/data_path.html",
+    "viewBox": [1080, 640]
+  },
+  "stages": [
+    { "label": "源文件" },
+    { "label": "内核态 · page cache" },
+    { "label": "用户态 · 缓冲" },
+    { "label": "内核态 · page cache" },
+    { "label": "目标文件" }
+  ],
+  "nodes": [
+    { "id": "t_src", "type": "database", "label": "源文件", "sublabel": "256MB 稀疏文件", "stage": 0, "row": 0 },
+    { "id": "t_rcache", "type": "backend", "label": "page cache · 读", "sublabel": "read() 系统调用", "stage": 1, "row": 0 },
+    { "id": "t_user", "type": "frontend", "label": "用户缓冲", "sublabel": "64KB 逐块搬运", "stage": 2, "row": 0 },
+    { "id": "t_wcache", "type": "backend", "label": "page cache · 写", "sublabel": "write() 系统调用", "stage": 3, "row": 0 },
+    { "id": "t_dst", "type": "database", "label": "目标文件", "sublabel": "2×4096 次 syscall", "stage": 4, "row": 0 },
+    { "id": "m_src", "type": "database", "label": "源文件", "sublabel": "同一份 256MB", "stage": 0, "row": 2 },
+    { "id": "m_map", "type": "backend", "label": "page cache · 映射", "sublabel": "用户态直接读，0 拷贝", "stage": 1, "row": 2 },
+    { "id": "m_write", "type": "backend", "label": "一次大 write", "sublabel": "os.write(mm) 一趟写完", "stage": 3, "row": 2 },
+    { "id": "m_dst", "type": "database", "label": "目标文件", "sublabel": "全程 2 次 syscall", "stage": 4, "row": 2 }
+  ],
+  "flows": [
+    { "id": "t-dma-in", "from": "t_src", "to": "t_rcache", "label": "DMA 读入" },
+    { "id": "t-copy1", "from": "t_rcache", "to": "t_user", "label": "copy ①", "variant": "emphasis" },
+    { "id": "t-copy2", "from": "t_user", "to": "t_wcache", "label": "copy ②", "variant": "emphasis" },
+    { "id": "t-dma-out", "from": "t_wcache", "to": "t_dst", "label": "DMA 写出" },
+    { "id": "m-mmap", "from": "m_src", "to": "m_map", "label": "mmap()" },
+    { "id": "m-direct", "from": "m_map", "to": "m_write", "label": "同一段内存直通" },
+    { "id": "m-copy1", "from": "m_write", "to": "m_dst", "label": "仅剩的 1 次拷贝", "variant": "emphasis" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "上下两行是同一件事的两种走法，列头即 用户态/内核态 边界",
+        "mmap 行直接跳过「用户态 · 缓冲」列——copy ①（内核→用户）整趟省掉"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "两路径拷出的文件校验和与源一致；系统调用 8192 vs 2",
+        "用户态 CPU 约 3.8% → 0.1%，逐字节搬运归零"
+      ]
+    }
+  ]
+}

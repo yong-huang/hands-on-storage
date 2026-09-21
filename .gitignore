@@ -15,6 +15,6 @@ bench-io-*.bin
 # 系统杂项
 .DS_Store
 
-# filesystem 系列：虚拟环境与字节码
+# Python 系列（filesystem / block）：虚拟环境与字节码
 .venv/
 __pycache__/

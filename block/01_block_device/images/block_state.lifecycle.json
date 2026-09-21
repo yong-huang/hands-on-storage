@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "块的一生：FREE / WRITTEN / DIRTY 三态机",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/01_block_device/images/block_state.html",
+    "viewBox": [
+      1000,
+      640
+    ]
+  },
+  "lanes": [
+    {
+      "id": "main",
+      "label": "块状态"
+    },
+    {
+      "id": "terminal",
+      "label": "回收"
+    }
+  ],
+  "states": [
+    {
+      "id": "free",
+      "type": "start",
+      "label": "FREE 空闲",
+      "sublabel": "不占物理空间，读全零",
+      "lane": "main",
+      "col": 0,
+      "step": "01"
+    },
+    {
+      "id": "written",
+      "type": "active",
+      "label": "WRITTEN 已写入",
+      "sublabel": "校验和落账 + 读写计数",
+      "lane": "main",
+      "col": 1,
+      "step": "02",
+      "tag": "write_block()"
+    },
+    {
+      "id": "dirty",
+      "type": "active",
+      "label": "DIRTY 已修改",
+      "sublabel": "待 write-back 写回",
+      "lane": "main",
+      "col": 2,
+      "step": "03",
+      "tag": "mark_dirty()"
+    },
+    {
+      "id": "reclaimed",
+      "type": "neutral",
+      "label": "free_block() 回收",
+      "sublabel": "未 flush 也可回收",
+      "lane": "terminal",
+      "col": 1
+    }
+  ],
+  "transitions": [
+    {
+      "from": "free",
+      "to": "written",
+      "label": "写 1 字节也占一整块",
+      "labelAt": [
+        171,
+        202
+      ]
+    },
+    {
+      "from": "written",
+      "to": "dirty",
+      "label": "write-back 标记",
+      "labelAt": [
+        325,
+        202
+      ]
+    },
+    {
+      "from": "written",
+      "to": "reclaimed",
+      "label": "释放",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "from": "dirty",
+      "to": "reclaimed",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "write 永远落到 WRITTEN；读不改状态，只给 read_count 计数",
+        "DIRTY 表示内容已改、介质未写回；释放是 DIRTY 的唯一出口"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "free 后块从稀疏字典消失，读回全零；越界读写被 ValueError 拦截",
+        "剧本对账：30 写 / 25 WRITTEN / 3 DIRTY，统计分毫不差"
+      ]
+    }
+  ]
+}

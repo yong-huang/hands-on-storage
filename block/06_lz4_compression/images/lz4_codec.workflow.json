@@ -1,0 +1,52 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "LZ4 压缩管线：哈希表找重复，token 打包输出",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/06_lz4_compression/images/lz4_codec.html",
+    "viewBox": [1000, 640]
+  },
+  "lanes": [
+    { "id": "scan", "label": "LZ4 压缩主循环" },
+    { "id": "literal", "label": "字面量旁路" }
+  ],
+  "mainPath": ["input", "hash", "hit", "extend", "emit", "out"],
+  "nodes": [
+    { "id": "input", "lane": "scan", "col": 0, "type": "external", "label": "输入 4KB 块", "sublabel": "待压缩数据" },
+    { "id": "hash", "lane": "scan", "col": 1, "type": "backend", "label": "哈希表查询", "sublabel": "取 4 字节指纹" },
+    { "id": "hit", "lane": "scan", "col": 2, "type": "security", "label": "命中且窗口内?", "sublabel": "距离 ≤ 64KB 滑窗" },
+    { "id": "extend", "lane": "scan", "col": 3, "type": "backend", "label": "延伸匹配", "sublabel": "逐字节比到最长" },
+    { "id": "emit", "lane": "scan", "col": 4, "type": "messagebus", "label": "emit token", "sublabel": "字面量+offset+匹配长" },
+    { "id": "out", "lane": "scan", "col": 5, "type": "database", "label": "压缩流", "sublabel": "token 序列落盘" },
+    { "id": "lit", "lane": "literal", "col": 3, "type": "backend", "label": "前进 1 字节", "sublabel": "记入字面量缓存" }
+  ],
+  "edges": [
+    { "from": "input", "to": "hash" },
+    { "from": "hash", "to": "hit" },
+    { "from": "hit", "to": "extend", "label": "命中", "variant": "emphasis" },
+    { "from": "extend", "to": "emit" },
+    { "from": "emit", "to": "out" },
+    { "from": "hit", "to": "lit", "label": "未命中", "role": "error", "route": "drop" },
+    { "from": "lit", "to": "hash", "label": "继续扫描", "variant": "dashed", "role": "return", "route": "bottom-channel" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "主循环每步查哈希表：命中走延伸匹配，把字面量+offset+匹配长打成一个 token",
+        "未命中只前进 1 字节，字面量先攒着，随下一个 token 一起写出"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "解压按 token 重放",
+      "items": [
+        "解压顺序读 token：先抄字面量，再按 offset 回溯复制匹配长",
+        "尾部剩余字面量单独收尾；格式细节错一位（如 offset 顺序）就全盘解错"
+      ]
+    }
+  ]
+}

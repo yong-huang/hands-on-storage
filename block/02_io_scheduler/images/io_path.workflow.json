@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "一个 I/O 请求的一生：从提交到完成",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/02_io_scheduler/images/io_path.html",
+    "viewBox": [1000, 620]
+  },
+  "lanes": [
+    { "id": "app", "label": "上层（文件系统）" },
+    { "id": "queue", "label": "请求队列" },
+    { "id": "sched", "label": "调度决策" },
+    { "id": "device", "label": "块设备" }
+  ],
+  "phases": [
+    { "id": "submit_phase", "label": "提交", "fromCol": 0, "toCol": 0 },
+    { "id": "schedule_phase", "label": "排队 + 调度", "fromCol": 1, "toCol": 2, "variant": "emphasis" },
+    { "id": "execute_phase", "label": "执行 + 完成", "fromCol": 3, "toCol": 4, "variant": "dashed" }
+  ],
+  "mainPath": ["submit", "enqueue", "schedule", "seek", "done"],
+  "nodes": [
+    { "id": "submit", "lane": "app", "col": 0, "type": "frontend", "label": "提交 BIO", "sublabel": "文件系统下发读写" },
+    { "id": "enqueue", "lane": "queue", "col": 1, "type": "messagebus", "label": "入队等待", "sublabel": "请求队列排队" },
+    { "id": "schedule", "lane": "sched", "col": 2, "type": "backend", "label": "调度决策", "sublabel": "挑选下一个请求", "tag": "Noop · Deadline · CFQ" },
+    { "id": "seek", "lane": "device", "col": 3, "type": "database", "label": "寻道 + 传输", "sublabel": "磁头移动到目标扇区" },
+    { "id": "done", "lane": "app", "col": 4, "type": "external", "label": "完成回调", "sublabel": "延迟 = 完成 − 到达" }
+  ],
+  "edges": [
+    { "from": "submit", "to": "enqueue", "label": "读 / 写请求", "role": "main" },
+    { "from": "enqueue", "to": "schedule", "label": "按策略挑选", "role": "main" },
+    { "from": "schedule", "to": "seek", "label": "选中请求下发", "role": "main" },
+    { "from": "seek", "to": "done", "label": "数据落盘", "role": "main" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "三种调度算法怎么选下一个",
+      "items": [
+        "Noop：按到达顺序处理，SSD 友好",
+        "Deadline：截止时间 + 电梯排序，防饥饿",
+        "CFQ：每进程队列轮流服务，保公平"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "Noop 与 Deadline 完成全部 100 个请求",
+        "每个完成请求的延迟 = 完成 − 到达，逐条为正"
+      ]
+    }
+  ]
+}

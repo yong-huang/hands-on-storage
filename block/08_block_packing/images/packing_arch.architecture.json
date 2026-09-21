@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "压缩块打包：碎块归拢进大卷，索引 8B 定位",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/08_block_packing/images/packing_arch.html",
+    "viewBox": [1000, 620]
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 3,
+    "origin": [90, 110],
+    "cellW": 170,
+    "cellH": 64,
+    "gapX": 90,
+    "gapY": 120
+  },
+  "components": [
+    { "id": "raw", "type": "external", "label": "逻辑块 0-219", "sublabel": "4KB 混合负载", "row": 0, "col": 0 },
+    { "id": "comp", "type": "backend", "label": "压缩块", "sublabel": "300B~4KB 不等", "tag": "zlib -6", "row": 0, "col": 1 },
+    { "id": "packer", "type": "backend", "label": "Packer 装箱", "sublabel": "顺序首适配", "tag": "add_block()", "row": 0, "col": 2 },
+    { "id": "volumes", "type": "database", "label": "物理卷 ×7（32KB）", "sublabel": "索引区+槽位+末尾空闲", "row": 1, "col": 2 },
+    { "id": "index", "type": "database", "label": "索引表", "sublabel": "8B/槽，共 1760B", "tag": "220 条", "row": 1, "col": 1 },
+    { "id": "unpack", "type": "external", "label": "解包路径", "sublabel": "切片→zlib 还原", "tag": "unpack()", "row": 1, "col": 0 }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "写路径 · 内存态", "wraps": ["comp", "packer"], "pad": 14 },
+    { "kind": "region", "label": "物理层 · 落盘态", "wraps": ["volumes", "index"], "pad": 14 }
+  ],
+  "connections": [
+    { "from": "raw", "to": "comp", "label": "逐块压缩" },
+    { "from": "comp", "to": "packer", "label": "凑大再存" },
+    { "from": "packer", "to": "volumes", "label": "封存并开新卷", "fromSide": "bottom", "toSide": "top", "labelAt": [661, 228] },
+    { "from": "volumes", "to": "index", "label": "登记 (卷号,偏移,长度)" },
+    { "from": "index", "to": "unpack", "label": "读路径按索引取回" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "上路径：4KB 块压成碎块，Packer 顺序塞进 32KB 物理卷",
+        "卷内三段：头部索引区、数据槽位、末尾空闲（本例 19KB）"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "220 块解包零错误；索引 220 条 × 8B = 1760B",
+        "857KB → 205KB，节省 76.1%；各卷负载 ≤ 32KB"
+      ]
+    }
+  ]
+}

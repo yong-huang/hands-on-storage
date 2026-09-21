@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "LBA→PBA：一次更新在映射表里的搬动",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/03_block_mapping/images/lba_pba.html",
+    "viewBox": [1000, 620]
+  },
+  "stages": [
+    { "label": "上层地址空间" },
+    { "label": "FTL 映射层（RAM）" },
+    { "label": "物理介质（含 spare）" }
+  ],
+  "nodes": [
+    { "id": "lba", "type": "frontend", "label": "LBA 空间", "sublabel": "上层 0..63 连续编址", "stage": 0, "row": 0, "tag": "64 块" },
+    { "id": "table", "type": "database", "label": "映射表", "sublabel": "lba→pba 查热路径", "stage": 1, "row": 0, "tag": "驻留 RAM" },
+    { "id": "alloc", "type": "backend", "label": "分配器", "sublabel": "先 FREE 后 STALE", "stage": 1, "row": 2, "tag": "GC 复用" },
+    { "id": "newpba", "type": "messagebus", "label": "新 PBA", "sublabel": "更新落新块", "stage": 2, "row": 0, "tag": "ACTIVE" },
+    { "id": "oldpba", "type": "external", "label": "旧 PBA", "sublabel": "无人引用的垃圾", "stage": 2, "row": 2, "tag": "STALE" }
+  ],
+  "flows": [
+    { "from": "lba", "to": "table", "label": "get / map 查映射", "variant": "emphasis", "route": "straight" },
+    { "from": "table", "to": "newpba", "label": "指向新块", "variant": "emphasis", "route": "straight" },
+    { "from": "alloc", "to": "newpba", "label": "供给物理块", "route": "vertical-channel" },
+    { "from": "newpba", "to": "oldpba", "label": "更新后旧块降级", "variant": "dashed", "route": "vertical-channel" },
+    { "from": "oldpba", "to": "alloc", "label": "回收复用", "variant": "dashed", "route": "straight", "labelDy": 30 }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "更新 = 新数据写进新 PBA + 映射表改指针，flash 从不就地覆盖",
+        "STALE 是垃圾不是空闲：数据还占着，确认无效后才能复用"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "重复 map 同一 LBA：旧 PBA 变 STALE，get 只指向新 PBA",
+        "FREE 耗尽后分配器复用 STALE 块（BlockMapping(4,4) 触发）"
+      ]
+    }
+  ]
+}

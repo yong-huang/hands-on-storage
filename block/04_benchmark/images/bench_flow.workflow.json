@@ -1,0 +1,106 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "一次基准测试的旅程：负载矩阵怎么变成 IOPS 与 p99",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/04_benchmark/images/bench_flow.html"
+  },
+  "lanes": [
+    {
+      "id": "load",
+      "label": "负载生成"
+    },
+    {
+      "id": "device",
+      "label": "设备延迟模型"
+    },
+    {
+      "id": "metrics",
+      "label": "指标"
+    }
+  ],
+  "mainPath": [
+    "matrix",
+    "model",
+    "parallel",
+    "metrics"
+  ],
+  "nodes": [
+    {
+      "id": "matrix",
+      "lane": "load",
+      "col": 0,
+      "type": "external",
+      "label": "负载矩阵",
+      "sublabel": "顺序/随机 × 读/写 × 4K/64K",
+      "tag": "QD 1..16 × 2000 ops",
+      "width": 160
+    },
+    {
+      "id": "model",
+      "lane": "device",
+      "col": 1,
+      "type": "backend",
+      "label": "单次 I/O 延迟",
+      "sublabel": "基础延迟 + 传输 + 高斯抖动",
+      "tag": "随机 ×3 寻道罚",
+      "width": 156
+    },
+    {
+      "id": "parallel",
+      "lane": "device",
+      "col": 2,
+      "type": "backend",
+      "label": "并行重叠",
+      "sublabel": "可重叠数 = min(QD, 4)",
+      "tag": "设备并行天花板",
+      "width": 148
+    },
+    {
+      "id": "metrics",
+      "lane": "metrics",
+      "col": 3,
+      "type": "backend",
+      "label": "指标汇总",
+      "sublabel": "IOPS · 吞吐 · p50/p99",
+      "width": 148
+    }
+  ],
+  "edges": [
+    {
+      "from": "matrix",
+      "to": "model",
+      "label": "每格 2000 次采样"
+    },
+    {
+      "from": "model",
+      "to": "parallel",
+      "label": "服务时间序列"
+    },
+    {
+      "from": "parallel",
+      "to": "metrics",
+      "label": "总耗时折算"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "QD ≤ 并行度(4) 时 IOPS 线性爬升；QD 再大只增加在途排队，不再增吞吐",
+        "吞吐 = IOPS × 块大小：小块高 IOPS、大块高吞吐，报数必须带块大小"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "rand 的 IOPS 低于同参数 seq（寻道罚 ×3 写进模型）",
+        "QD 8→16 IOPS 仅 0.99x；p99 > p50，尾部延迟才是体验真相"
+      ]
+    }
+  ]
+}
