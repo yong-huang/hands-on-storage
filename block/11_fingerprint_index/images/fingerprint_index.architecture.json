@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "块指纹与哈希索引：比对 64 hex 指纹，代替比对 4KB 全块",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/11_fingerprint_index/images/fingerprint_index.html",
+    "viewBox": [1000, 620]
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 3,
+    "origin": [110, 120],
+    "cellW": 176,
+    "cellH": 66,
+    "gapX": 96,
+    "gapY": 130
+  },
+  "components": [
+    { "id": "raw", "type": "external", "label": "数据块流", "sublabel": "4KB 定长切块", "row": 0, "col": 0 },
+    { "id": "fp", "type": "backend", "label": "SHA-256 指纹", "sublabel": "64 hex · 定长", "tag": "内容身份证", "row": 0, "col": 1 },
+    { "id": "index", "type": "database", "label": "哈希索引表", "sublabel": "指纹 → 物理位置", "tag": "256 桶", "row": 0, "col": 2 },
+    { "id": "miss", "type": "backend", "label": "未命中：登记", "sublabel": "insert(fp, 位置)", "row": 1, "col": 1 },
+    { "id": "hit", "type": "backend", "label": "命中：复用旧块", "sublabel": "返回已有位置", "row": 1, "col": 2 }
+  ],
+  "connections": [
+    { "from": "raw", "to": "fp", "label": "逐块计算" },
+    { "from": "fp", "to": "index", "label": "查表 O(1)" },
+    { "from": "index", "to": "miss", "label": "指纹不在册", "fromSide": "left", "toSide": "top" },
+    { "from": "index", "to": "hit", "label": "指纹在册", "fromSide": "bottom", "toSide": "top", "labelAt": [714, 198] }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "主路径：切块 → 逐块算指纹 → 查索引；指纹恒 64 hex，比对成本与块大小无关",
+        "两个出口：指纹在册即命中、复用旧块；不在册则登记新条目再落盘"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "1024 个随机块零碰撞；一字之差，64 位指纹翻转 58 位（雪崩效应）",
+        "600 块写入只登记 286 条指纹、命中 314 次——重复块只登记一次"
+      ]
+    }
+  ]
+}

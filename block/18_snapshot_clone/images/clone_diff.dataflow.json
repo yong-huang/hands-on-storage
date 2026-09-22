@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "快照克隆与 diff：共享零拷贝，写入即分叉",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/18_snapshot_clone/images/clone_diff.html",
+    "viewBox": [1000, 620]
+  },
+  "stages": [
+    { "label": "快照基线（只读）" },
+    { "label": "克隆 + 双边独立写入" },
+    { "label": "块级 diff 对账" }
+  ],
+  "nodes": [
+    { "id": "snap", "type": "database", "label": "快照 snap1", "sublabel": "20 块只读基线", "stage": 0, "row": 0, "tag": "永远旧值" },
+    { "id": "clone", "type": "backend", "label": "可写克隆 clone1", "sublabel": "初始全共享 引用+1", "stage": 1, "row": 2, "tag": "clone_from()" },
+    { "id": "vol", "type": "external", "label": "原卷继续写", "sublabel": "LBA 3 / 8 / 15", "stage": 1, "row": 0 },
+    { "id": "clonew", "type": "external", "label": "克隆独立写", "sublabel": "LBA 3 / 5 / 19 / 27", "stage": 1, "row": 1 },
+    { "id": "bitmap", "type": "database", "label": "diff 位图", "sublabel": "32 bit 按 LBA 标记", "stage": 2, "row": 0, "tag": "popcount 6" },
+    { "id": "stats", "type": "external", "label": "差异统计", "sublabel": "共享 15 · 差异 6", "stage": 2, "row": 2 }
+  ],
+  "flows": [
+    { "from": "snap", "to": "clone", "label": "引用+1 零拷贝", "variant": "emphasis", "route": "vertical-channel" },
+    { "from": "vol", "to": "bitmap", "label": "内容比对", "route": "straight" },
+    { "from": "clonew", "to": "bitmap", "label": "逐位比对", "route": "vertical-channel", "labelDy": 22 },
+    { "from": "bitmap", "to": "stats", "label": "popcount", "variant": "emphasis", "route": "vertical-channel" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "克隆 ≈ 永不过期的快照 + 写时分配：创建只加引用，写才花新块",
+        "LBA3 双边各写各的新块——互不覆盖，快照始终读旧值"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "克隆创建后 32 个 LBA 逐块读一致，块池仍 20 块",
+        "位图恰标 {3,5,8,15,19,27}；差异 6 == popcount，基线 20 = 共享 15 + 分叉 5"
+      ]
+    }
+  ]
+}

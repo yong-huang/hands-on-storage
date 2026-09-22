@@ -1,0 +1,45 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "写入路径上的零块检测：判零即免写盘",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/24_zero_block/images/zero_detect.html",
+    "viewBox": [1000, 600]
+  },
+  "lanes": [
+    { "id": "path", "label": "写入主路径" },
+    { "id": "zero", "label": "零块旁路" }
+  ],
+  "mainPath": ["write", "detect", "alloc"],
+  "nodes": [
+    { "id": "write", "lane": "path", "col": 0, "type": "external", "label": "块写入请求", "sublabel": "4KB 待落数据", "tag": "稀疏场景", "width": 148 },
+    { "id": "detect", "lane": "path", "col": 1, "type": "security", "label": "零块检测", "sublabel": "any() 单趟短路", "tag": "或全零指纹比对", "width": 156 },
+    { "id": "alloc", "lane": "path", "col": 2, "type": "database", "label": "正常分配落盘", "sublabel": "写入物理块", "width": 148 },
+    { "id": "unmapped", "lane": "zero", "col": 2, "type": "database", "label": "记未映射", "sublabel": "0 字节物理占用", "tag": "读时补全零", "width": 150 }
+  ],
+  "edges": [
+    { "from": "write", "to": "detect", "label": "先判零再落笔" },
+    { "from": "detect", "to": "alloc", "label": "非零", "variant": "emphasis" },
+    { "from": "detect", "to": "unmapped", "label": "全零", "role": "branch" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "检测先于一切物理动作：零块连物理块都不配拥有，元数据记一笔未映射",
+        "读路径对未映射块补全零返回——上层语义与非零块无差别"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "VM 镜像和新建 LUN 里零块遍地都是：120 块稀疏数据 56 块全零，零误判",
+        "物理占用 480KB -> 256KB，节省 224KB（46.7%）= 56 块 × 4KB，分毫不差"
+      ]
+    }
+  ]
+}

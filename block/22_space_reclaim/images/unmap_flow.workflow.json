@@ -1,0 +1,129 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "一次 UNMAP 的旅程：从 delete 到物理块回池",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/22_space_reclaim/images/unmap_flow.html",
+    "viewBox": [
+      1080,
+      660
+    ]
+  },
+  "lanes": [
+    {
+      "id": "req",
+      "label": "请求"
+    },
+    {
+      "id": "proc",
+      "label": "处理"
+    },
+    {
+      "id": "reclaim",
+      "label": "回收"
+    },
+    {
+      "id": "metric",
+      "label": "指标"
+    }
+  ],
+  "mainPath": [
+    "req",
+    "validate",
+    "unmap",
+    "pool",
+    "stats"
+  ],
+  "nodes": [
+    {
+      "id": "req",
+      "lane": "req",
+      "col": 0,
+      "type": "external",
+      "label": "UNMAP 请求",
+      "sublabel": "unmap / unmap_range",
+      "tag": "TRIM",
+      "width": 130
+    },
+    {
+      "id": "validate",
+      "lane": "proc",
+      "col": 1,
+      "type": "backend",
+      "label": "范围校验",
+      "sublabel": "越界拒绝 · 幂等跳过",
+      "tag": "lba+n ≤ 卷大小",
+      "width": 150
+    },
+    {
+      "id": "unmap",
+      "lane": "proc",
+      "col": 2,
+      "type": "backend",
+      "label": "逐块解除映射",
+      "sublabel": "解除 LBA→物理块",
+      "tag": "已写的才回收",
+      "width": 150
+    },
+    {
+      "id": "pool",
+      "lane": "reclaim",
+      "col": 3,
+      "type": "database",
+      "label": "物理块回空闲池",
+      "sublabel": "free(blk) 立即可复用",
+      "width": 150
+    },
+    {
+      "id": "stats",
+      "lane": "metric",
+      "col": 4,
+      "type": "backend",
+      "label": "重算占用与碎片",
+      "sublabel": "usage · 空闲区/空闲块",
+      "width": 130
+    }
+  ],
+  "edges": [
+    {
+      "from": "req",
+      "to": "validate",
+      "label": "lba, n"
+    },
+    {
+      "from": "validate",
+      "to": "unmap",
+      "label": "有效范围"
+    },
+    {
+      "from": "unmap",
+      "to": "pool",
+      "label": "释放物理块"
+    },
+    {
+      "from": "pool",
+      "to": "stats",
+      "label": "新占用口径"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "文件系统 delete ≠ 自动回收：上层必须显式发 TRIM/UNMAP",
+        "未写的块本来就不占物理空间，UNMAP 只回收已写且仍映射的块"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "同样回收 16 块：散布删除碎片率 0.300 vs 整段删除 0.050",
+        "unmap 后读全零；重复 unmap 幂等回收 0 块；归还的块立即被复用"
+      ]
+    }
+  ]
+}

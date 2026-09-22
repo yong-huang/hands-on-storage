@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "物理块的引用生涯：出生、共享、COW 分裂与归零回收",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/12_ref_count/images/ref_lifecycle.html",
+    "viewBox": [1000, 640]
+  },
+  "lanes": [
+    { "id": "main", "label": "引用生涯" },
+    { "id": "terminal", "label": "回收" }
+  ],
+  "states": [
+    { "id": "born", "type": "start", "label": "出生 ref=1", "sublabel": "新块落盘，独占", "lane": "main", "col": 0, "step": "01" },
+    { "id": "shared", "type": "active", "label": "被共享 ref>1", "sublabel": "多 LBA 指向同一 PBA", "lane": "main", "col": 1, "step": "02", "tag": "inc_ref" },
+    { "id": "cow", "type": "decision", "label": "COW 分裂", "sublabel": "旧块 ref-1 / 新块 ref=1", "lane": "main", "col": 2, "step": "03" },
+    { "id": "reclaim", "type": "failure", "label": "引用归零回收", "sublabel": "进回收列表 · 摘指纹", "lane": "terminal", "col": 1 }
+  ],
+  "transitions": [
+    { "from": "born", "to": "shared", "label": "其他 LBA 写相同内容", "labelAt": [171, 202] },
+    { "from": "shared", "to": "cow", "label": "引用者重写", "labelAt": [325, 202] },
+    { "from": "cow", "to": "born", "label": "新块重新出发", "variant": "dashed", "route": "top-channel", "labelAt": [325, 96] },
+    { "from": "shared", "to": "reclaim", "label": "引用逐个释放至 0", "variant": "dashed", "fromSide": "bottom", "toSide": "top" },
+    { "from": "born", "to": "reclaim", "label": "独占块被重写", "variant": "dashed", "fromSide": "bottom", "toSide": "top" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "共享是写出来的：其他 LBA 写相同内容，inc_ref 把独占块推进共享态",
+        "两条出路：引用者重写触发 COW 分裂（各拿各的）；引用减到 0 立即回收"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "PBA 0 阶梯 [1,1,2,2,3,3,2,1,0]：共享爬升、COW 下行、归零回收",
+        "inc-dec 恒等于在账引用；回收块指纹同步摘除，相同内容不命中死块"
+      ]
+    }
+  ]
+}

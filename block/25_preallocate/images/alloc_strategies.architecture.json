@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "分配策略对赌：Eager 建时全占 vs Thin 零起步，预留当保单",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/25_preallocate/images/alloc_strategies.html",
+    "viewBox": [1000, 620]
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 3,
+    "origin": [80, 120],
+    "cellW": 178,
+    "cellH": 68,
+    "gapX": 84,
+    "gapY": 120
+  },
+  "components": [
+    { "id": "eager", "type": "external", "label": "EagerVolume 预分配", "sublabel": "建时全占 · 写零开销", "tag": "利用率 50%", "row": 0, "col": 0 },
+    { "id": "pool", "type": "database", "label": "共享物理池 400 块", "sublabel": "位图分配 · 两种策略同池对赌", "row": 0, "col": 1 },
+    { "id": "thin", "type": "external", "label": "ThinVolume 精简卷", "sublabel": "零起步 · 写时分配", "tag": "超配 2.0x", "row": 0, "col": 2 },
+    { "id": "qos", "type": "security", "label": "预留账本", "sublabel": "关键卷的空间保单", "tag": "挡无预留请求", "row": 1, "col": 1 }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "写路径两条 · 读路径一条", "wraps": ["eager", "thin", "qos"], "pad": 14 }
+  ],
+  "connections": [
+    { "from": "eager", "to": "pool", "label": "创建即分配 400 块", "fromSide": "right", "toSide": "left" },
+    { "from": "thin", "to": "pool", "label": "首写才分配（200 次）", "fromSide": "left", "toSide": "right" },
+    { "from": "pool", "to": "qos", "label": "空闲先偿付预留", "fromSide": "bottom", "toSide": "top", "labelAt": [402, 194] }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "什么时候选谁",
+      "items": [
+        "重写入、低延迟敏感（数据库/日志卷）选 Eager：写路径零分配、性能可预测",
+        "容量卖得多写得少（多租户/超配）选 Thin：利用率拉满，但池可能被写穿",
+        "关键业务卷配一笔 Reservation：池再紧张也分得到，无预留的先被拒"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "eager 建卷即占 400 块（写 0 块也一样）、分配动作 0 次；thin 零起步、200 次首写分配",
+        "读回 400 块逐块一致；池剩 30 块全在预留保护内：critical-thin 成功，plain 被拒"
+      ]
+    }
+  ]
+}

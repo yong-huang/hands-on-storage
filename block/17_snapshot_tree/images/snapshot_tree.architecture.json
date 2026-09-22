@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "快照树：一棵树管多级快照，refcount 记共享",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/17_snapshot_tree/images/snapshot_tree.html",
+    "viewBox": [1000, 620]
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 3,
+    "origin": [90, 110],
+    "cellW": 170,
+    "cellH": 64,
+    "gapX": 90,
+    "gapY": 120
+  },
+  "components": [
+    { "id": "vol", "type": "external", "label": "工作卷 volume", "sublabel": "当前可写视图", "row": 0, "col": 0 },
+    { "id": "s1", "type": "backend", "label": "快照 s1（中间节点）", "sublabel": "独占 0 · 共享 8", "tag": "create() 有子删被拒", "row": 0, "col": 1 },
+    { "id": "s2a", "type": "external", "label": "叶子 s2a（已删）", "sublabel": "独占 3 块全部回收", "tag": "delete()", "row": 0, "col": 2 },
+    { "id": "s2b", "type": "backend", "label": "叶子 s2b", "sublabel": "独占 2 · 共享 6", "tag": "branch()", "row": 1, "col": 1 },
+    { "id": "pool", "type": "database", "label": "共享块池", "sublabel": "refcount 记账 · 13→10 块", "row": 1, "col": 0 }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "快照树 · parent/children 依赖", "wraps": ["s1", "s2a", "s2b"], "pad": 14 }
+  ],
+  "connections": [
+    { "from": "vol", "to": "s1", "label": "create 引用+1" },
+    { "from": "s1", "to": "s2a", "label": "branch 后删叶子", "variant": "dashed" },
+    { "from": "s1", "to": "s2b", "label": "branch 分叉", "labelAt": [410, 184] },
+    { "from": "s2b", "to": "pool", "label": "读共享块" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "主路径：卷 create 出 s1，s1 branch 出 s2a/s2b——只引用 +1，零数据拷贝",
+        "写 = 分配新块归写入者独占；旧块留给上游快照继续共享"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "删中间快照 s1 被拒：子快照 s2a/s2b 仍依赖它（删除守卫）",
+        "删叶子 s2a 回收 3 个独占块，池 13→10；共享块只减引用，基线无损"
+      ]
+    }
+  ]
+}

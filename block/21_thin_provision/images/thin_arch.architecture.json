@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Thin Provisioning：4 个瘦卷超配在 64 块物理池上",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/21_thin_provision/images/thin_arch.html",
+    "viewBox": [
+      1000,
+      560
+    ]
+  },
+  "components": [
+    {
+      "id": "vol0",
+      "type": "external",
+      "label": "瘦卷 vol0",
+      "sublabel": "虚拟 40 块",
+      "pos": [
+        105,
+        40
+      ],
+      "size": [
+        150,
+        60
+      ]
+    },
+    {
+      "id": "vol1",
+      "type": "external",
+      "label": "瘦卷 vol1",
+      "sublabel": "虚拟 40 块",
+      "pos": [
+        295,
+        40
+      ],
+      "size": [
+        150,
+        60
+      ]
+    },
+    {
+      "id": "vol2",
+      "type": "external",
+      "label": "瘦卷 vol2",
+      "sublabel": "虚拟 40 块",
+      "pos": [
+        485,
+        40
+      ],
+      "size": [
+        150,
+        60
+      ]
+    },
+    {
+      "id": "vol3",
+      "type": "external",
+      "label": "瘦卷 vol3",
+      "sublabel": "虚拟 40 块",
+      "pos": [
+        675,
+        40
+      ],
+      "size": [
+        150,
+        60
+      ]
+    },
+    {
+      "id": "alloc",
+      "type": "backend",
+      "label": "按需分配器",
+      "sublabel": "写时才映射 LBA→物理块",
+      "tag": "覆盖写零成本",
+      "pos": [
+        425,
+        200
+      ],
+      "size": [
+        150,
+        74
+      ]
+    },
+    {
+      "id": "pool",
+      "type": "database",
+      "label": "共享物理池",
+      "sublabel": "真实容量 64 块",
+      "tag": "超配 2.5x",
+      "pos": [
+        430,
+        356
+      ],
+      "size": [
+        140,
+        82
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "w0",
+      "from": "vol0",
+      "to": "alloc",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "w1",
+      "from": "vol1",
+      "to": "alloc",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "w2",
+      "from": "vol2",
+      "to": "alloc",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "w3",
+      "from": "vol3",
+      "to": "alloc",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "map",
+      "from": "alloc",
+      "to": "pool",
+      "label": "无空闲映射才分配",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 24
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "写请求先查映射表：未映射才向池要块，读未写块返回全零",
+        "4 卷的虚拟 40 块只是承诺；物理块谁写谁占，不用不花钱"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "起步池占用 0 块；覆盖写 2 次占用不动；Σ虚拟/池 = 160/64 = 2.5x",
+        "写满 64 块后第 68 个操作抛 PoolExhaustedError，信息带 64/64 与剩余 0"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "卖空的是承诺，兑现的是写入",
+      "items": [
+        "超配 2.5x 在写入不饱和时是魔术，池满是风险兑现时刻",
+        "出路只有两条：删除数据/UNMAP 回收，或给池扩容"
+      ]
+    }
+  ]
+}

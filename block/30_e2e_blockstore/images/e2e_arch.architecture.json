@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "端到端块存储：一次写入穿过六道闸，三副本落盘",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/30_e2e_blockstore/images/e2e_arch.html",
+    "viewBox": [1080, 600]
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 4,
+    "origin": [90, 110],
+    "cellW": 170,
+    "cellH": 64,
+    "gapX": 90,
+    "gapY": 120
+  },
+  "components": [
+    { "id": "client", "type": "external", "label": "客户端写", "sublabel": "write(lba, data)", "row": 0, "col": 0 },
+    { "id": "zero", "type": "backend", "label": "零块检测", "sublabel": "全零→记未映射", "row": 0, "col": 1 },
+    { "id": "dedup", "type": "backend", "label": "去重闸门", "sublabel": "SHA-256 指纹索引", "tag": "命中→引用+1", "row": 0, "col": 2 },
+    { "id": "comp", "type": "backend", "label": "zlib 压缩", "sublabel": "未命中才压缩", "row": 0, "col": 3 },
+    { "id": "snap", "type": "backend", "label": "快照层 COW", "sublabel": "被钉块引用+1", "row": 1, "col": 3 },
+    { "id": "repl", "type": "backend", "label": "复制层", "sublabel": "同步 3 副本", "tag": "hash(fp)%3 定主", "row": 1, "col": 2 },
+    { "id": "dev", "type": "database", "label": "块设备 ×3 节点", "sublabel": "dict 稀疏存储", "row": 1, "col": 1 },
+    { "id": "metrics", "type": "external", "label": "metrics 仪表板", "sublabel": "三率·节省·健康度", "row": 1, "col": 0 }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "数据面三道闸 · 左→右", "wraps": ["zero", "dedup", "comp"], "pad": 14 },
+    { "kind": "region", "label": "保护与容错 · 右→左", "wraps": ["snap", "repl", "dev"], "pad": 14 }
+  ],
+  "connections": [
+    { "from": "client", "to": "zero", "label": "write(lba, data)" },
+    { "from": "zero", "to": "dedup", "label": "非零继续" },
+    { "from": "dedup", "to": "comp", "label": "未命中", "variant": "emphasis" },
+    { "from": "comp", "to": "snap", "label": "新指纹块", "labelAt": [798, 188] },
+    { "from": "snap", "to": "repl", "label": "COW 后下盘" },
+    { "from": "repl", "to": "dev", "label": "三副本登记", "variant": "emphasis" },
+    { "from": "dev", "to": "metrics", "label": "指标上报", "variant": "dashed" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "上路三道闸从左到右：零块检测→去重→压缩；弯道下来自右向左",
+        "去重命中跳过压缩、引用 +1 直通映射；metrics 侧栏只采样不拦路"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "读路径与故障",
+      "items": [
+        "读路径 = 映射表直取：lba→指纹→任一存活节点解压；未映射读全零",
+        "故障 = 冗余兜底：fail_node 后走幸存副本，heal 用幸存者整卷重建"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "全量对账逐字节一致；55 物理块 < 423 逻辑写；零块 0 占用",
+        "node-0/1/2 轮流故障全部可读；指标恒等式与手算一致"
+      ]
+    }
+  ]
+}

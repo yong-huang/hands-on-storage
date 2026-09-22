@@ -1,0 +1,52 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "容量水位线：周期采样、越线告警与自动扩容",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/23_capacity_manager/images/capacity_flow.html",
+    "viewBox": [1080, 620]
+  },
+  "lanes": [
+    { "id": "monitor", "label": "监控主循环" },
+    { "id": "bypass", "label": "告警旁路" },
+    { "id": "grow", "label": "自动扩容" }
+  ],
+  "mainPath": ["sample", "compare", "crit", "grow", "recover", "next"],
+  "nodes": [
+    { "id": "sample", "lane": "monitor", "col": 0, "type": "external", "label": "周期采样使用率", "sublabel": "used ÷ capacity", "tag": "50 块/周期", "width": 152 },
+    { "id": "compare", "lane": "monitor", "col": 1, "type": "security", "label": "水位线比较", "sublabel": "WARN 70% · CRITICAL 85%", "tag": "边沿触发", "width": 158 },
+    { "id": "warn", "lane": "bypass", "col": 2, "type": "backend", "label": "WARN 告警记录", "sublabel": "只记账，不动池", "tag": "p7 · 70.0%", "width": 152 },
+    { "id": "crit", "lane": "monitor", "col": 2, "type": "security", "label": "CRITICAL 告警", "sublabel": "记账并触发扩容", "tag": "p9 / p11", "width": 150 },
+    { "id": "grow", "lane": "grow", "col": 3, "type": "backend", "label": "自动扩容 +20%", "sublabel": "500 → 600 → 720 块", "tag": "成本 22.0 单位", "width": 156 },
+    { "id": "recover", "lane": "grow", "col": 4, "type": "backend", "label": "使用率回落", "sublabel": "90% → 75% < 85%", "width": 148 },
+    { "id": "next", "lane": "monitor", "col": 5, "type": "database", "label": "继续监控", "sublabel": "下一周期回到采样", "width": 140 }
+  ],
+  "edges": [
+    { "from": "sample", "to": "compare", "label": "每周期一次" },
+    { "from": "compare", "to": "warn", "label": "≥70% 且 <85%", "role": "branch" },
+    { "from": "compare", "to": "crit", "label": "≥85%", "variant": "emphasis" },
+    { "from": "crit", "to": "grow", "label": "扩容指令" },
+    { "from": "grow", "to": "recover", "label": "容量稀释" },
+    { "from": "recover", "to": "next", "label": "回到线下" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "边沿触发：使用率从线下穿到线上那一刻才告警一次，不逐周期重复轰炸",
+        "WARN 只记账；CRITICAL 是唯一触发自动扩容的级别，+20% 稀释后回到主循环"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "12 周期独立重算：p7 WARN、p9/p11 CRITICAL，3 次越线与事件时间线零误差",
+        "两次扩容后 90.0%→75.0%、91.7%→76.4%，均回落到 85% 线下，账单 22.0 单位"
+      ]
+    }
+  ]
+}

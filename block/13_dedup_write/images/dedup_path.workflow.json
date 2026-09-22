@@ -1,0 +1,53 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "去重写入路径：查指纹定命中，引用或落盘",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/13_dedup_write/images/dedup_path.html",
+    "viewBox": [1080, 620]
+  },
+  "lanes": [
+    { "id": "req", "label": "请求" },
+    { "id": "engine", "label": "去重引擎" },
+    { "id": "store", "label": "存储" }
+  ],
+  "mainPath": ["req", "chunk", "fp", "lookup", "hit", "ret"],
+  "nodes": [
+    { "id": "req", "lane": "req", "col": 0, "type": "external", "label": "写请求", "sublabel": "流式数据", "width": 130 },
+    { "id": "chunk", "lane": "engine", "col": 1, "type": "backend", "label": "定长切块", "sublabel": "4KB · 末块补零", "width": 140 },
+    { "id": "fp", "lane": "engine", "col": 2, "type": "backend", "label": "计算指纹", "sublabel": "SHA-256 · 64 hex", "width": 152 },
+    { "id": "lookup", "lane": "engine", "col": 3, "type": "database", "label": "查指纹索引", "sublabel": "fp -> PBA", "width": 140 },
+    { "id": "hit", "lane": "engine", "col": 4, "type": "backend", "label": "命中：引用 +1", "sublabel": "复用物理块", "tag": "零物理写", "width": 152 },
+    { "id": "store", "lane": "store", "col": 4, "type": "database", "label": "未命中：存储新块", "sublabel": "登记指纹 · ref=1", "width": 156 },
+    { "id": "ret", "lane": "req", "col": 5, "type": "backend", "label": "返回物理位置", "sublabel": "LBA->PBA 映射照常", "width": 152 }
+  ],
+  "edges": [
+    { "from": "req", "to": "chunk", "label": "整笔提交" },
+    { "from": "chunk", "to": "fp", "label": "逐块" },
+    { "from": "fp", "to": "lookup", "label": "指纹在册？" },
+    { "from": "lookup", "to": "hit", "label": "命中" },
+    { "from": "lookup", "to": "store", "label": "未命中", "role": "branch", "fromSide": "bottom", "toSide": "top" },
+    { "from": "hit", "to": "ret", "label": "引用入账" },
+    { "from": "store", "to": "ret", "label": "新块就位", "role": "return", "fromSide": "top", "toSide": "bottom" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "主路径：写请求切块后逐块算指纹查索引；命中走引用+1，未命中才物理落盘",
+        "两条分支殊途同归：都返回物理位置——读路径不变，映射表照常工作"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "全重数据集 50 块只存 1 块（ref=50）；命中率 6.7%/52.0%/87.3% 吻合重复率",
+        "600 块 -> 292 块省 51.3%；逐块读回与原始数据一致（无损）"
+      ]
+    }
+  ]
+}

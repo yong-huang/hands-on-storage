@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "同步复制时序：全部 ack 才返回 client",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "column_fit": "spread",
+    "viewBox": [
+      1085,
+      640
+    ],
+    "output": "block/26_sync_replication/images/replication_seq.html"
+  },
+  "participants": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "Client",
+      "sublabel": " 发起写请求"
+    },
+    {
+      "id": "primary",
+      "type": "backend",
+      "label": "Primary",
+      "sublabel": "先写本地"
+    },
+    {
+      "id": "r1",
+      "type": "database",
+      "label": "Replica 1",
+      "sublabel": "同步副本"
+    },
+    {
+      "id": "r2",
+      "type": "database",
+      "label": "Replica 2",
+      "sublabel": "同步副本"
+    }
+  ],
+  "messages": [
+    {
+      "from": "client",
+      "to": "primary",
+      "y": 170,
+      "label": "write(lba, data)",
+      "variant": "emphasis"
+    },
+    {
+      "from": "primary",
+      "to": "r1",
+      "y": 222,
+      "label": "并行复制写",
+      "variant": "emphasis"
+    },
+    {
+      "from": "primary",
+      "to": "r2",
+      "y": 262,
+      "label": "并行复制写",
+      "variant": "emphasis"
+    },
+    {
+      "from": "r1",
+      "to": "primary",
+      "y": 322,
+      "label": "ack",
+      "variant": "return"
+    },
+    {
+      "from": "r2",
+      "to": "primary",
+      "y": 352,
+      "label": "ack",
+      "variant": "return"
+    },
+    {
+      "from": "primary",
+      "to": "client",
+      "y": 408,
+      "label": "两 ack 齐才返回",
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "同步 vs 异步的分水岭",
+      "items": [
+        "primary 写本地与发副本并行，但必须收齐全部 ack 才答 client",
+        "任一副本故障：strict 拒绝写保强一致；degraded 多数派续写记降级窗口",
+        "副本恢复后 resync 对账校验和，差量补齐再回 alive"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "正常写 10 条三副本逐字节一致；任一副本读回相同",
+        "降级写 5 条健康副本一致；resync 补 5 条后重新一致；strict 拒写"
+      ]
+    }
+  ]
+}

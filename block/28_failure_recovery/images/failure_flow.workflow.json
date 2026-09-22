@@ -1,0 +1,53 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "故障检测与恢复：心跳迟滞防误判，判死即重建",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/28_failure_recovery/images/failure_flow.html",
+    "viewBox": [1120, 640]
+  },
+  "lanes": [
+    { "id": "hb", "label": "心跳主循环" },
+    { "id": "watch", "label": "迟滞观察带" },
+    { "id": "rebuild", "label": "重建流水线" }
+  ],
+  "mainPath": ["beat", "count", "down", "schedule", "heal", "resume"],
+  "nodes": [
+    { "id": "beat", "lane": "hb", "col": 0, "type": "external", "label": "周期心跳", "sublabel": "每 tick 一拍", "tag": "5 节点", "width": 138 },
+    { "id": "count", "lane": "hb", "col": 1, "type": "backend", "label": "miss 计数", "sublabel": "心跳到达即清零", "tag": "streak", "width": 142 },
+    { "id": "suspect", "lane": "watch", "col": 2, "type": "security", "label": "suspect 观察", "sublabel": "连续 2 miss", "tag": "抖动到此为止", "width": 150 },
+    { "id": "down", "lane": "hb", "col": 2, "type": "security", "label": "down 判死", "sublabel": "连续 4 miss 才判", "tag": "tick 18", "width": 146 },
+    { "id": "schedule", "lane": "rebuild", "col": 3, "type": "backend", "label": "触发重建", "sublabel": "3 个含 n3 副本组", "tag": "恢复读兜底", "width": 148 },
+    { "id": "heal", "lane": "rebuild", "col": 4, "type": "database", "label": "healed 补齐", "sublabel": "新位置数据一致", "tag": "最晚 tick 24", "width": 148 },
+    { "id": "resume", "lane": "hb", "col": 5, "type": "database", "label": "回到监控", "sublabel": "心跳恢复即回 alive", "width": 136 }
+  ],
+  "edges": [
+    { "from": "beat", "to": "count", "label": "每 tick 一拍" },
+    { "from": "count", "to": "suspect", "label": "连续 2 miss", "role": "branch" },
+    { "from": "suspect", "to": "count", "label": "心跳回来清零", "variant": "dashed" },
+    { "from": "count", "to": "down", "label": "连续 4 miss", "variant": "emphasis" },
+    { "from": "down", "to": "schedule", "label": "判死即排程" },
+    { "from": "schedule", "to": "heal", "label": "串行每组 2 tick" },
+    { "from": "heal", "to": "resume", "label": "读回到新位置" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "同一份 miss 计数喂两道阈值：连续 2 miss 进观察带，连续 4 miss 才判死",
+        "suspect 是缓冲带：心跳回来清零就当无事发生；只有 down 才触发重建"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "tick 8-9 抖动只到 suspect、tick 10 回 alive，全程零误判",
+        "tick 18 判死（延迟 3），3 组重建 tick 24 全 healed，120 次读 100% 可用"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "一致性哈希：key 落环认领 vnode，增删节点只迁 ~1/N",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/29_consistent_hash/images/hash_ring.html",
+    "viewBox": [1080, 620]
+  },
+  "stages": [
+    { "label": "块 Key" },
+    { "label": "哈希" },
+    { "label": "环位置" },
+    { "label": "VNode 命中" },
+    { "label": "归属节点" }
+  ],
+  "nodes": [
+    { "id": "key", "type": "external", "label": "块 Key", "sublabel": "blk-00042，共 10000 个", "stage": 0, "row": 0 },
+    { "id": "hash", "type": "backend", "label": "哈希指纹", "sublabel": "MD5 截断 32 bit", "stage": 1, "row": 0 },
+    { "id": "pos", "type": "database", "label": "环位置", "sublabel": "key 与 vnode 同环排序", "stage": 2, "row": 0 },
+    { "id": "vnode", "type": "backend", "label": "顺时针首个 vnode", "sublabel": "每物理节点 100 个", "stage": 3, "row": 0, "tag": "bisect 查找" },
+    { "id": "owner", "type": "database", "label": "归属节点", "sublabel": "3 节点占比 32~35%", "stage": 4, "row": 0 },
+    { "id": "ops", "type": "external", "label": "节点增删", "sublabel": "add_node / remove_node", "stage": 0, "row": 2 },
+    { "id": "arc", "type": "backend", "label": "相邻弧段易主", "sublabel": "其余 key 原地不动", "stage": 2, "row": 2 },
+    { "id": "mig", "type": "database", "label": "迁移 ~1/N", "sublabel": "3→4 节点实测 25.4%", "stage": 4, "row": 2, "tag": "取模 74.3%" }
+  ],
+  "flows": [
+    { "id": "key-hash", "from": "key", "to": "hash", "label": "hash(key)" },
+    { "id": "hash-pos", "from": "hash", "to": "pos", "label": "落环" },
+    { "id": "pos-vnode", "from": "pos", "to": "vnode", "label": "顺时针查找" },
+    { "id": "vnode-owner", "from": "vnode", "to": "owner", "label": "认领归属", "variant": "emphasis" },
+    { "id": "ops-arc", "from": "ops", "to": "arc", "label": "增删 vnode" },
+    { "id": "arc-mig", "from": "arc", "to": "mig", "label": "只迁弧段内 key", "variant": "emphasis" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "上行主路径：key 哈希落环，顺时针认领第一个 vnode 即归属节点",
+        "下行小路径：节点增删只让相邻弧段易主，其余 key 原地不动"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "3→4 节点迁移 2537/10000 = 25.4%，同场景 hash % N 迁 74.3%",
+        "删 node-B 只迁 26.2%，其余节点的 key 一个不动；负载比 1.09x"
+      ]
+    }
+  ]
+}

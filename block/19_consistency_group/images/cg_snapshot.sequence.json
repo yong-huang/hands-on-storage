@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "一致性组快照：一个 commit_seq 钉住所有卷",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "column_fit": "spread",
+    "viewBox": [
+      920,
+      520
+    ],
+    "output": "block/19_consistency_group/images/cg_snapshot.html"
+  },
+  "participants": [
+    {
+      "id": "app",
+      "type": "external",
+      "label": "应用",
+      "sublabel": "跨卷写转账"
+    },
+    {
+      "id": "cg",
+      "type": "backend",
+      "label": "一致性组",
+      "sublabel": "全局 commit_seq"
+    },
+    {
+      "id": "volA",
+      "type": "database",
+      "label": "卷 A",
+      "sublabel": "扣款方 600"
+    },
+    {
+      "id": "volB",
+      "type": "database",
+      "label": "卷 B",
+      "sublabel": "收款方 500"
+    }
+  ],
+  "messages": [
+    {
+      "from": "app",
+      "to": "cg",
+      "y": 210,
+      "label": "snapshot_group(\"payday\")",
+      "variant": "emphasis"
+    },
+    {
+      "from": "cg",
+      "to": "volA",
+      "y": 250,
+      "label": "冻结 + 拷贝页（2 页）"
+    },
+    {
+      "from": "cg",
+      "to": "volB",
+      "y": 288,
+      "label": "冻结 + 拷贝页（2 页）"
+    },
+    {
+      "from": "cg",
+      "to": "app",
+      "y": 326,
+      "label": "统一 commit point: commit_seq=3 通告返回",
+      "variant": "emphasis"
+    },
+    {
+      "from": "app",
+      "to": "cg",
+      "y": 372,
+      "label": "restore_group(\"payday\")",
+      "variant": "dashed"
+    },
+    {
+      "from": "cg",
+      "to": "volB",
+      "y": 404,
+      "label": "回滚到 seq=3 页面",
+      "variant": "dashed"
+    },
+    {
+      "from": "cg",
+      "to": "volA",
+      "y": 436,
+      "label": "回滚到 seq=3，总量对账 1100 守恒",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "卷 A、卷 B 依次冻结拷页，但共用同一个 commit_seq——同一原子点",
+        "单卷快照 seq 各自递增；组快照一个 seq 同时落到所有卷"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "两卷 payday 快照 seq 同为 3；恢复后跨卷总量守恒 1100",
+        "反例：单卷快照 seq=1/2 各回各点，恢复后总量 1000，丢 100"
+      ]
+    }
+  ]
+}

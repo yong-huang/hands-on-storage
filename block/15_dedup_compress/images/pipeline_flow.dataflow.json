@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "去重与压缩协同流水线：闸门之下，重复块不花 CPU",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/15_dedup_compress/images/pipeline_flow.html",
+    "viewBox": [1080, 660]
+  },
+  "stages": [
+    { "label": "输入" },
+    { "label": "切块" },
+    { "label": "去重闸门" },
+    { "label": "分流" },
+    { "label": "存储" }
+  ],
+  "nodes": [
+    { "id": "src", "type": "external", "label": "字节流", "sublabel": "640KB 混合数据", "stage": 0, "row": 1 },
+    { "id": "chunker", "type": "backend", "label": "切块", "sublabel": "固定 4KB 分片", "stage": 1, "row": 1 },
+    { "id": "gate", "type": "security", "label": "去重闸门", "sublabel": "查 SHA-256 指纹索引", "tag": "160 块进来", "stage": 2, "row": 1 },
+    { "id": "hit", "type": "messagebus", "label": "引用 +1 短路返回", "sublabel": "命中 47 块 · 0 次压缩", "tag": "省 188KB", "stage": 3, "row": 0 },
+    { "id": "comp", "type": "backend", "label": "zlib 压缩", "sublabel": "只压未命中块", "tag": "调用 113 次", "stage": 3, "row": 2 },
+    { "id": "store", "type": "database", "label": "块存储落盘", "sublabel": "182KB（原始 640KB）", "stage": 4, "row": 2 },
+    { "id": "ledger", "type": "external", "label": "节省记账", "sublabel": "去重 188KB + 压缩 270KB", "tag": "合计省 71.6%", "stage": 4, "row": 0 }
+  ],
+  "flows": [
+    { "id": "f-raw", "from": "src", "to": "chunker", "label": "原始字节" },
+    { "id": "f-fp", "from": "chunker", "to": "gate", "label": "逐块算指纹" },
+    { "id": "f-hit", "from": "gate", "to": "hit", "label": "指纹命中", "variant": "emphasis" },
+    { "id": "f-miss", "from": "gate", "to": "comp", "label": "未命中块", "variant": "emphasis" },
+    { "id": "f-store", "from": "comp", "to": "store", "label": "压缩字节" },
+    { "id": "f-led1", "from": "hit", "to": "ledger", "label": "免存储记账", "route": "straight" },
+    { "id": "f-led2", "from": "store", "to": "ledger", "label": "落盘字节记账", "variant": "dashed" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "闸门是唯一的分岔：命中块向上短路返回（引用+1），未命中块向下才进压缩",
+        "去重先于压缩：重复块不值得花 CPU——47 个命中块 0 次压缩调用"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "压缩调用 113 次 == 未命中 113 块；仅压缩策略 160 块全压",
+        "联合落盘 182KB ≤ min(仅去重 452KB, 仅压缩 245KB)，读回全部无损"
+      ]
+    }
+  ]
+}

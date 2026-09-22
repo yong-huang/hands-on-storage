@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "一个快照的一生：到点创建 -> 保留服务 -> 过期回收",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/20_snapshot_scheduler/images/snapshot_lifecycle.html",
+    "viewBox": [1000, 640]
+  },
+  "lanes": [
+    { "id": "main", "label": "快照一生" },
+    { "id": "terminal", "label": "回收" }
+  ],
+  "states": [
+    { "id": "created", "type": "start", "label": "到点创建", "sublabel": "按策略表触发", "lane": "main", "col": 0, "step": "01", "tag": "hourly/daily/weekly" },
+    { "id": "serving", "type": "active", "label": "保留中 · 恢复点", "sublabel": "保留窗口内可恢复", "lane": "main", "col": 1, "step": "02", "tag": "参与 RPO" },
+    { "id": "expired", "type": "active", "label": "超出保留数", "sublabel": "新快照挤出最旧", "lane": "main", "col": 2, "step": "03", "tag": "FIFO" },
+    { "id": "reclaimed", "type": "neutral", "label": "删除并回收", "sublabel": "独占增量归还空间池", "lane": "terminal", "col": 1, "tag": "free(blk)" }
+  ],
+  "transitions": [
+    { "from": "created", "to": "serving" },
+    { "from": "serving", "to": "expired" },
+    { "from": "expired", "to": "reclaimed", "label": "引用释放", "variant": "dashed", "fromSide": "bottom", "toSide": "top" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "每条策略独立数保留条数，超出 keep 才淘汰最旧，未到点永不清理",
+        "RPO 由保留档位决定：72h 仿真里 hourly 档 1h，整体 24h 来自 daily 档"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "76 创建 / 48 过期 / 回收 429.5MB，每策略保留数全程不越 24/7/4",
+        "全量快照 t=1 创建、t=25 被挤出，一次性回收 96MB"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "EC(4,2) 编码与恢复：50% 冗余扛 2 片丢失",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/27_erasure_code/images/ec_flow.html",
+    "viewBox": [
+      1075,
+      620
+    ]
+  },
+  "stages": [
+    { "label": "输入" },
+    { "label": "EC 编码" },
+    { "label": "分布存储" },
+    { "label": "故障恢复" },
+    { "label": "复原输出" }
+  ],
+  "nodes": [
+    {
+      "id": "src",
+      "type": "external",
+      "label": "原始数据",
+      "sublabel": "256B = 4 × 64B",
+      "stage": 0,
+      "row": 0
+    },
+    {
+      "id": "split",
+      "type": "backend",
+      "label": "切 4 数据块",
+      "sublabel": "D0..D3 定长 64B",
+      "stage": 1,
+      "row": 0
+    },
+    {
+      "id": "gemm",
+      "type": "backend",
+      "label": "GF 矩阵乘",
+      "sublabel": "GF(2^8) · 0x11D",
+      "tag": "+2 校验块",
+      "stage": 2,
+      "row": 0
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "6 片分布存储",
+      "sublabel": "D0-D3 + P0-P1 各 64B",
+      "stage": 3,
+      "row": 0
+    },
+    {
+      "id": "surv",
+      "type": "database",
+      "label": "幸存 4 片",
+      "sublabel": "任意 ≥k 组合均可",
+      "stage": 4,
+      "row": 1
+    },
+    {
+      "id": "gauss",
+      "type": "backend",
+      "label": "高斯消元",
+      "sublabel": "解出 D 再重算丢失片",
+      "stage": 4,
+      "row": 0
+    }
+  ],
+  "flows": [
+    {
+      "from": "src",
+      "to": "split",
+      "label": "整条带读入"
+    },
+    {
+      "from": "split",
+      "to": "gemm",
+      "label": "逐块乘系数",
+      "variant": "emphasis"
+    },
+    {
+      "from": "gemm",
+      "to": "store",
+      "label": "6 片各存一处"
+    },
+    {
+      "from": "store",
+      "to": "surv",
+      "label": "丢 ≤2 片后",
+      "variant": "dashed"
+    },
+    {
+      "from": "surv",
+      "to": "gauss",
+      "label": "4 方程解 4 未知数",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "上排编码：Cauchy 矩阵把 4 数据块乘出 2 校验块，任 4 行子矩阵可逆",
+        "下排恢复：幸存 4 片就是 4 个线性方程，消元解出原数据再重算丢失片"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "C(6,2)=15 种丢 2 组合逐一恢复一致；丢 3 片直接『不可恢复』",
+        "纯 Python 编码约 10 MB/s（实测 9.6~10.9）——ISA-L 在 GB/s 量级"
+      ]
+    }
+  ]
+}

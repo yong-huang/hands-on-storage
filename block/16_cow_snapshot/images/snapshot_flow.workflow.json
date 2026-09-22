@@ -1,0 +1,126 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "一次写入的抉择：原地覆盖还是写时复制？",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/16_cow_snapshot/images/snapshot_flow.html",
+    "viewBox": [1160, 660]
+  },
+  "lanes": [
+    { "id": "io", "label": "卷 I/O" },
+    { "id": "refs", "label": "引用记账" },
+    { "id": "blocks", "label": "块存储" },
+    { "id": "ops", "label": "快照操作" }
+  ],
+  "mainPath": ["req", "lookup", "cow", "map", "done"],
+  "nodes": [
+    {
+      "id": "req",
+      "lane": "io",
+      "col": 0,
+      "type": "frontend",
+      "label": "写请求",
+      "sublabel": "lba + 新数据",
+      "tag": "改写 lba1",
+      "width": 140
+    },
+    {
+      "id": "lookup",
+      "lane": "refs",
+      "col": 1,
+      "type": "backend",
+      "label": "查目标块引用",
+      "sublabel": "卷映射 lba→块号",
+      "tag": "refs = 几？",
+      "width": 158
+    },
+    {
+      "id": "inplace",
+      "lane": "blocks",
+      "col": 2,
+      "type": "backend",
+      "label": "原地覆盖",
+      "sublabel": "refs=1 独享",
+      "tag": "不新增块",
+      "width": 140
+    },
+    {
+      "id": "cow",
+      "lane": "blocks",
+      "col": 3,
+      "type": "backend",
+      "label": "写时复制 COW",
+      "sublabel": "refs>1 分裂新块",
+      "tag": "旧块留守快照",
+      "width": 156
+    },
+    {
+      "id": "map",
+      "lane": "refs",
+      "col": 4,
+      "type": "backend",
+      "label": "更新卷映射",
+      "sublabel": "卷指向新块号",
+      "width": 148
+    },
+    {
+      "id": "done",
+      "lane": "io",
+      "col": 5,
+      "type": "frontend",
+      "label": "写入完成",
+      "sublabel": "旧版本仍可读",
+      "width": 140
+    },
+    {
+      "id": "snap_create",
+      "lane": "ops",
+      "col": 0,
+      "type": "external",
+      "label": "snapshot_create",
+      "sublabel": "冻结映射 + 引用+1",
+      "tag": "零拷贝",
+      "width": 168
+    },
+    {
+      "id": "rollback",
+      "lane": "ops",
+      "col": 4,
+      "type": "external",
+      "label": "rollback",
+      "sublabel": "切回旧映射",
+      "tag": "孤儿块回收",
+      "width": 148
+    }
+  ],
+  "edges": [
+    { "from": "req", "to": "lookup", "label": "lba 定位块号" },
+    { "from": "lookup", "to": "inplace", "label": "refs=1" },
+    { "from": "lookup", "to": "cow", "label": "refs>1", "variant": "emphasis" },
+    { "from": "inplace", "to": "done", "label": "覆盖即完成" },
+    { "from": "cow", "to": "map", "label": "新块号回填" },
+    { "from": "map", "to": "done", "label": "卷指向新版本" },
+    { "from": "snap_create", "to": "lookup", "label": "先引用+1", "variant": "dashed" },
+    { "from": "rollback", "to": "map", "label": "映射整体切回", "variant": "dashed" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "分岔只看 refs：refs=1 走原地覆盖，refs>1 才 COW——成本只落在被快照钉住的块",
+        "snapshot_create 与 rollback 都只动映射和引用计数，数据块一个都不复制"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "快照后改写 lba1：快照读回 v1、卷读回 v2；refs>1 时旧块数据原封不动",
+        "删除 snap2 仅独占块 [4,5] 回收；共享块 #0-#3 refs=2 幸存，不变式成立"
+      ]
+    }
+  ]
+}

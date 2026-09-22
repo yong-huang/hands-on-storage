@@ -1,0 +1,104 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "崩溃之后：去重索引的全盘重建之路",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "block/14_index_rebuild/images/rebuild_flow.html",
+    "viewBox": [1160, 620]
+  },
+  "lanes": [
+    { "id": "crash", "label": "事故现场" },
+    { "id": "rebuild", "label": "重建流水线" },
+    { "id": "serve", "label": "恢复服务" }
+  ],
+  "mainPath": ["crash", "scan", "hash", "table", "check", "serve"],
+  "nodes": [
+    {
+      "id": "crash",
+      "lane": "crash",
+      "col": 0,
+      "type": "external",
+      "label": "崩溃：索引丢失",
+      "sublabel": "内存账本瞬间清零",
+      "tag": "磁盘 364 块无损",
+      "width": 160
+    },
+    {
+      "id": "scan",
+      "lane": "rebuild",
+      "col": 1,
+      "type": "backend",
+      "label": "启动全盘扫描",
+      "sublabel": "按块号逐块读取",
+      "tag": "重建 = 全盘扫描",
+      "width": 156
+    },
+    {
+      "id": "hash",
+      "lane": "rebuild",
+      "col": 2,
+      "type": "backend",
+      "label": "逐块重算指纹",
+      "sublabel": "SHA-256(data)",
+      "tag": "364 块 0.7ms",
+      "width": 152
+    },
+    {
+      "id": "table",
+      "lane": "rebuild",
+      "col": 3,
+      "type": "database",
+      "label": "重建索引表",
+      "sublabel": "指纹重新长回来",
+      "tag": "364 条 fp→块号",
+      "width": 156
+    },
+    {
+      "id": "check",
+      "lane": "rebuild",
+      "col": 4,
+      "type": "backend",
+      "label": "逐条校验",
+      "sublabel": "重建索引 vs 崩溃前快照",
+      "tag": "364/364 一致",
+      "width": 164
+    },
+    {
+      "id": "serve",
+      "lane": "serve",
+      "col": 5,
+      "type": "frontend",
+      "label": "恢复去重服务",
+      "sublabel": "命中恢复正常，重放 60 笔全中",
+      "tag": "索引 364 条回位",
+      "width": 168
+    }
+  ],
+  "edges": [
+    { "from": "crash", "to": "scan", "label": "数据都在盘上" },
+    { "from": "scan", "to": "hash", "label": "吐出块数据" },
+    { "from": "hash", "to": "table", "label": "指纹即身份" },
+    { "from": "table", "to": "check", "label": "逐条比对" },
+    { "from": "check", "to": "serve", "label": "校验通过放行" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "磁盘数据自证：指纹可从数据重算，索引只是缓存，丢了就能重建",
+        "重建吞吐约 47 万块/秒是内存模拟值——真实系统瓶颈在全盘 I/O"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "重建索引与崩溃前逐条相等 364/364；重放 60 笔全命中，去重语义完好",
+        "篡改块（数据被改、指纹不符）重建时被检出并排除出索引"
+      ]
+    }
+  ]
+}
