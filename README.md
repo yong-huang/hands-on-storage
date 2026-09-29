@@ -1,33 +1,92 @@
 # hands-on-storage
 
-存储领域动手学习系列：每个子目录是一个独立的主题项目，包含可真实跑通的
-代码、递进实验、架构图与验收套件。
+> 用"每篇都能真实跑通"的方式学存储：三个系列、90+ 个递进实验，从块设备
+> 一路搭到 S3 兼容的分布式对象存储。读完你可以独立看懂一种存储系统的
+> 设计文档，并动手复现它的核心机制。
 
-## 主题项目
+## Background
 
-| 目录 | 主题 | 状态 |
+学存储系统通常有两条路：读教材（抽象、正确、但摸不着）和读生产源码
+（LevelDB、Ceph、etcd——真实但一上手就是几万行）。两条路之间缺一截
+台阶：一个足够小、能单人在 MacBook 上跑通、又足够真、概念与生产系统
+一一对应的中间层。
+
+本仓库就是这截台阶：每个实验用几十到三百行代码实现一个完整的存储
+机制，配演示脚本、真实输出、断言验收与交互架构图。全部实验在本仓库
+开发过程中真实运行过，README 里的输出都是真机粘贴而非编造。
+
+## What
+
+三个递进的系列，共享同一套实验形态：
+
+| 目录 | 主题 | 规模 |
 |------|------|------|
-| [`block/`](block/) | 块存储（30 个实验：块设备 → 压缩 → 去重 → 快照 → 瘦供给 → 复制/EC/自愈整机） | ✅ v1.0 |
-| [`filesystem/`](filesystem/) | 文件系统（31 个实验：VFS → 块管理 → WAL → MinFS 整机 → 分布式 → Raft/Paxos → 终极串联） | ✅ v1.0 |
-| [`mini-store/`](mini-store/) | 分布式对象存储（30 个实验，S3 兼容，Raft 元数据，副本/EC，自愈） | ✅ v1.0 |
+| [`block/`](block/README.md) | 块存储：块设备 → 压缩 → 去重 → 快照 → 复制/EC → 自愈整机 | 30 实验（Python） |
+| [`filesystem/`](filesystem/README.md) | 文件系统：VFS → MinFS 整机 → 分布式 → Raft/Paxos → 终极串联 | 31 实验（Python） |
+| [`mini-store/`](mini-store/README.md) | 分布式对象存储：S3 兼容，Raft 元数据，副本/EC，自愈 | 30 实验（Go） |
 
-三个系列同构：每实验一个目录，`README.md`（教程）+ `xxx.sh`
-（apply → observe → verify → clean 一条龙）+ `images/` 交互架构图三件套
-（JSON 图源 + 交互 HTML + 双主题 SVG）。建议顺序 block → filesystem →
-mini-store：块设备是一切存储的地基。
+每个实验目录自包含五件东西：六段式 `README.md` 教程、`xxx.sh` 主脚本
+（apply → observe → verify → clean 一条龙）、核心实现代码、`images/`
+交互架构图三件套（JSON 图源 + 交互 HTML + 双主题 SVG）、`output/`
+运行产物。
 
-## 结构约定
+## When to Use
 
-每个主题目录自包含一个完整的学习项目：
+- **从零学存储**：按 block → filesystem → mini-store 的顺序读，块设备
+  是一切的地基，去重/快照/容错是现代存储的标配层
+- **查某个具体机制**：每篇 README 的 When to Use 节与系列总目录的
+  实验表格可以直接定位（比如"一致性哈希"同时在 block/29 与
+  filesystem/14 出现，一个讲原理一个讲工程版）
+- **技术分享/温习前快速过点**：每篇的 Pitfalls & Q&A 收录了该机制最容易
+  翻车的地方，比重读论文快得多
 
+何时不适用：找生产级可部署代码——本仓库是教学实现，诚实边界（哪些
+数字来自模型而非真盘、哪些是逻辑时钟仿真）都在各篇 README 里写明。
+
+## Quick Start
+
+前置：Python ≥ 3.12 + [uv](https://docs.astral.sh/uv/)（filesystem/block
+系列）、Go ≥ 1.2x（mini-store，见其 README）。macOS/Linux 均可，无
+Docker、无 root。
+
+```bash
+# 安装某系列的 Python 依赖（在该系列目录下）
+cd block && bash scripts/load_resources.sh
+
+# 跑第一个实验（一条龙：apply -> observe -> verify -> clean）
+cd 01_block_device && ./block_device.sh
+
+# 依次跑完整条主线
+for d in 0*/ 1*/ 2*/ 3*/; do (cd "$d" && ./*.sh); done
 ```
-<主题>/
-├── README.md             # 系列总目录（实验表格 + 学习路线 + 环境要求）
-├── docs 侧清单            # docs/<主题>.md：项目规划与进度清单
-├── NN_xxx/               # 递进实验（编号即建议顺序）
-│   ├── README.md         # 教程：原理 + 实操 + 真实输出 + 架构图
-│   ├── xxx.sh            # 主演示脚本：apply -> observe -> verify -> clean
-│   ├── images/           # 架构图三件套（JSON 图源 + 交互 HTML + SVG）
-│   └── output/           # 运行产物（README 直接引用）
-└── scripts/load_resources.sh  # 公共脚本：环境检查 + 依赖安装
-```
+
+verify 步骤会打印断言结果（每篇 4~6 条），全部 `[PASS]` 即实验通过；
+产物图写入各实验的 `output/`，README 直接引用。
+
+## How It Works
+
+每个实验遵循同一套方法论，四步闭环：
+
+- **apply**：运行演示剧本，重演该机制的关键行为（建快照、注入故障、
+  触发淘汰……），打印带数字的中文报告
+- **observe**：独立可视化脚本把内部状态画成图，产出 `output/*.png`
+- **verify**：断言验收——用不变量（守恒、逐字一致、单调性）裁决机制
+  是否真的按声明工作，而不是靠肉眼
+- **clean**：清理缓存，不留残留
+
+架构图是"图源 JSON + 交互 HTML + 双主题 SVG"三件套：README 内嵌
+SVG，每张图下方有在线/本地两个交互版入口。README 统一为六段式
+（Background / What / When to Use / Quick Start / How It Works /
+Pitfalls & Q&A），真实输出块与脚本实际打印逐字一致。
+
+## Pitfalls & Q&A
+
+- **`uv: command not found`**：uv 通常装在 `~/.local/bin`，不在 PATH 时
+  用 `~/.local/bin/uv` 或先 `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- **脚本必须在实验目录里跑**：`./xxx.sh` 内部已 `cd` 到自身目录，但
+  `bash scripts/load_resources.sh` 要在系列根目录执行
+- **性能数字每次不同**：涉及真实测量（零拷贝、真盘基准、mmap）的实验，
+  吞吐/CPU 数字随机器浮动，README 标注了哪些结论稳定、哪些会变；
+  verify 断言只用确定性不变量，永远可复现
+- **交互图打不开**：在线版依赖 GitHub Pages（master/root）；离线环境用
+  每张图下方标注的本地相对路径，浏览器直接打开 `images/*.html`

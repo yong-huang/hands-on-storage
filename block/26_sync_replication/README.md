@@ -1,34 +1,82 @@
 # 26 · 同步复制协议模拟：全部 ack 才返回
 
-> 实验 25 把空间预分配、预留做得妥妥帖帖——写不再中途失败，可这一切
-> 只保了一台节点：盘一坏、机器一宕，预分配得再整齐也是整体消失。
-> 可靠性必须跨机器：本实验实现 ReplicaGroup（1 primary + 2 replica）
-> 同步复制——write() 等全部副本 ack 才返回；故障时 strict 拒写、
-> degraded 多数派续写记降级窗口，恢复后 resync 差量补齐。
+> 单机存储挡不住"机器会挂"：盘一坏、机器一宕，数据整体消失。可靠性
+> 必须跨机器——同步复制让写请求同时落到多台：primary（主副本节点）写
+> 本地，并行发给全部 replica（副本节点），收齐 ack（确认回执）才向客户
+> 端返回成功。读完你将掌握"写路径为何等全部 ack、副本状态机、strict /
+> degraded / resync 三种故障策略"三个核心概念，并能跑通 1 primary +
+> 2 replica 的故障演练：杀副本、降级写、差量补齐全流程可复现。
 
-## 1. 为什么需要它
+## Background
 
-单机存储的所有精打细算（实验 01-25）都挡不住一个事实：**机器会挂**。
-复制到多台是唯一出路，而复制协议的第一道分水岭是"什么时候向客户端说
-写成功"：异步复制 primary 落盘就返回——快，但 primary 挂了可能丢已
-确认的数据；同步复制等全部副本 ack——慢一点，但只要副本数够就不丢。
-本实验把故障注入、降级、resync 补齐真实跑通，逻辑时钟模拟可复现。
+磁盘会坏、机器会宕、电源会断。单机方案里最常用的是 RAID（把多块盘
+组成一个逻辑盘、用冗余抗盘故障的技术），但它容得了盘错，容不了整台
+机器故障——机器一挂，上面一切精打细算都是整体消失。
 
-## 2. 总览：核心机制一图看懂
+出路是把数据复制到多台机器。复制立刻撞上第一道分水岭：**什么时候向
+客户端说"写成功"？**异步复制（primary 落盘就返回）快，但 primary 挂了
+可能丢掉已确认的数据；同步复制（等全部副本 ack 才返回）慢一点，但只要
+副本数够就不丢。
+
+痛点在于同步不等于省心：写的过程中副本挂了怎么办？挂掉的副本救回来
+数据是旧的，怎么补齐？拒写和续写各要付出什么代价？
+
+它如何应运而生：成熟的复制协议给出三件套——副本不全时要么 strict
+拒写保一致、要么 degraded 多数派续写记降级窗口，恢复后 resync 差量
+补齐。本实验把这套机制做成可验证的 Python：故障注入、降级、补齐
+真实跑通，逻辑时钟模拟可复现。
+
+## What
+
+**定义**：同步复制是一种写确认协议——primary 先写本地，再并行把写
+请求发给所有存活副本，收到全部 ack 才向客户端返回成功；任何一条复制
+没完成，这次写就不算数。
+
+可以把 primary 想象成会议主持人：自己先落笔，再把决议同时发给两位
+记录员，等两人都回"记好了"才宣布散会。但和会议不同的是，少一位
+记录员时主持人还有第二个选择——标记"本次决议可能不全"继续开会，
+并把这段"可能不全"的时间记进账本（存储里叫降级窗口）。
 
 ![同步复制时序](images/replication_seq.svg)
 
 > 🌐 **交互版**：[在线打开（GitHub Pages）](https://yong-huang.github.io/hands-on-storage/block/26_sync_replication/images/replication_seq.html)
 > （或本地打开 [`images/replication_seq.html`](images/replication_seq.html)）。
 
-看图方法：跟着一次 write 走——client 发 `write(lba, data)`，primary
-先写本地、再**并行**发给两个 replica，ack 全回到 primary 才向 client
-返回；半路任何一条复制箭头断了，就走不到返回箭头。
+看图方法：跟着一次 `write(lba, data)` 走——lba 是逻辑块地址（数据的
+逻辑编号）。client 发请求，primary 先写本地、再**并行**发给两个
+replica，ack 全回到 primary 才返回；半路任何一条复制箭头断了，就
+走不到返回箭头。
 
 一句话心智模型：**同步复制 = primary 写本地 + 并行发副本 + 全部 ack
 才返回；少数派故障用降级窗口记账，恢复后 resync 还账。**
 
-## 3. 快速开始
+## When to Use
+
+三个真实场景：
+
+- **元数据、账务类数据**：丢一条就是事故，选同步复制，用确认数量换
+  持久性
+- **日志、指标类数据**：丢几条可以接受，异步复制更便宜，不必为
+  用不上的强保证付延迟
+- **评估分布式存储的持久性宣传**：追问"写成功"到底是几个副本落盘
+  才返回——这是复制协议的第一参数
+
+何时不适用：单机内抗盘故障用 RAID 已够；跨地域长距离同步复制的往返
+延迟太大，通常退到半同步或仲裁节点方案。
+
+同类复制方案对比：
+
+| 方案 | 差异 | 什么时候选它 |
+|---|---|---|
+| RAID | 单机内抗盘错，不容整机故障 | 单机服务器的盘保护 |
+| 异步复制 | primary 落盘即返回，故障可能丢已确认写 | 可容忍丢失的日志/指标 |
+| 同步复制（本实验） | 全部 ack 才返回，不丢已确认写 | 账务、元数据等强持久需求 |
+| 半同步/仲裁 | 至少 k 个 ack 即返回 | 长距离跨机房部署 |
+
+## Quick Start
+
+前置：Python ≥ 3.12 与 matplotlib/numpy（在 block/ 目录执行
+`bash scripts/load_resources.sh` 一次性装好）。
 
 ```bash
 ./sync_replication.sh              # 一条龙：apply(演示剧本) -> observe(出图) -> verify(断言) -> clean
@@ -56,38 +104,26 @@ verify 步骤的真实输出：
 5/5 断言通过 —— 同步复制 = 全部 ack 才返回，降级与补齐都有账可查
 ```
 
+诚实预期：这是逻辑时钟（logical clock，用递增计数 tick 代替真实时间
+推进事件）模拟，无真 socket、无真实网络延迟，输出每次运行确定一致；
+4 tick 的写延迟是模型推演值，不是实测网络数字。
+
 observe 产出 `output/replica_timeline.png`（写请求分叉到两副本的 ack
-时序甘特，红底=降级窗口）与 `output/replica_state.png`（状态条带）。
+时序甘特——按时间轴展开的条形图，红底=降级窗口）与
+`output/replica_state.png`（状态条带）。
 
-## 4. 核心概念
+核心接口速览：
 
-### 同步复制的写路径：全部 ack 才返回
+| 接口 | 作用 |
+|---|---|
+| `ReplicaGroup.write(lba, data)` | 发起一次写：按策略分发并等待 ack |
+| `policy` | `"strict"` 副本不全拒写 / `"degraded"` 多数派续写 |
+| `Replica.state` | 副本状态：alive / syncing / failed |
+| `resync()` | 故障副本恢复后差量补齐 |
 
-```python
-self.primary.write(lba, data)     # primary 先落本地
-for r in targets:                 # 并行发给所有存活副本
-    self._send("write", "primary", r.name, rec.write_id, lba, data)
-self._drain_until(lambda r: len(r.acks) == len(targets))
-rec.done_at = self.clock          # 全部 ack 到齐才打完成时间戳
-```
+## How It Works
 
-写延迟 = 复制 2 tick + ack 2 tick = 4 tick/条——**写延迟由最慢的副本
-决定**。易错点：本地写与发副本并行，别算成串行前置。
-
-### 副本状态机：alive / syncing / failed
-
-`alive --kill--> failed --revive--> syncing --resync--> alive`。注意
-**revive 不直接回 alive**：上线时数据是旧的，补齐差量才配再收写。
-
-### strict vs degraded vs resync
-
-副本 3 → 2 时：**strict** 拒绝写（`rejected=True`，primary 不落脏数据），
-CAP 里选一致性；**degraded** 判定 2/3 仍是多数派、继续写，但把降级窗口
-`[start, end)` 记进账本——窗口内若再挂一台，已确认的写就可能丢。
-恢复后的 **resync** 逐条对账 SHA-256 校验和、不一致就整块重抄（实验 28
-的重建是同一思路）。
-
-## 5. 关键代码
+核心是 `ReplicaGroup.write()`（`sync_replication.py`）：
 
 ```python
 def write(self, lba: int, data: bytes) -> WriteRecord:
@@ -102,59 +138,64 @@ def write(self, lba: int, data: bytes) -> WriteRecord:
     for r in targets:                    # 并行发给所有存活副本
         self._send("write", "primary", r.name, rec.write_id, lba, data)
     self._drain_until(lambda r: len(r.acks) == len(targets))
-    rec.done_at = self.clock
+    rec.done_at = self.clock             # 全部 ack 到齐才打完成时间戳
     return rec
 ```
 
-坑清单（开发中真实踩到）：
+为什么这样写：`done_at` 只在全部 ack 到齐后才打——"写成功"的定义
+被压缩在这一行。你在 apply 输出里看到的"degraded=True，完成于 tick 44
+（仅 1 个 ack）"，就是副本挂掉后 `len(targets)` 变小、ack 门槛随之
+降低的现场。
 
-- **heapq 推 dataclass 报 `'<' not supported`**：同 tick 消息无法比较
-  ——堆里改推 `(deliver_at, seq, msg)`，seq 兜底同刻次序；
+三个机制解释你在输出里看到的数字与断言：
+
+- **写延迟 4 tick**：链路单程 2 tick，复制 + ack 两跳共 4 tick——
+  写延迟由最慢的副本决定。易错点：本地写与发副本并行，不在关键路径；
+  若算成串行前置就是 5 tick
+- **副本状态机**：`alive --kill--> failed --revive--> syncing
+  --resync--> alive`。revive 不直接回 alive——上线时数据是旧的，
+  补齐差量才配再收写
+- **strict**：副本 3 → 2 时拒绝写（verify 第 5 条：`write(lba=99)` 被拒，
+  primary 不留脏数据），在 CAP（一致性 Consistency、可用性 Availability、
+  分区容错 Partition tolerance 不可兼得的权衡框架）里选一致性
+- **degraded**：判定 2/3 仍是多数派（Quorum，超过半数的节点集合）继续
+  写，把窗口 `[start, end)` 记进账本
+- **resync**：恢复后逐条对账 SHA-256 校验和（给数据算的定长"指纹"），
+  不一致就整块重抄
+
+降级窗口的账要两头对：verify 第 3 条确认降级期间健康副本间仍逐字节
+一致（一致性没坏），第 4 条确认 resync 后三副本重新一致（持久性收敛）。
+
+## Pitfalls & Q&A
+
+踩坑清单：
+
+- **heapq（Python 标准库的最小堆，每次弹出最小元素）推 dataclass 报
+  `'<' not supported`**：同 tick 消息无法比较大小。堆里改推
+  `(deliver_at, seq, msg)` 三元组，seq 兜底同刻次序
 - **revive 直接设 ALIVE 是错的**：复活节点数据是旧的，必须走
-  FAILED → SYNCING → resync → ALIVE，状态机上不能抄近路；
-- **strict 拒写必须一事无成**：先写本地再判副本数，strict 就留了脏数据；
-- **降级窗口 end=None 表示"未恢复"**：revive 时回填，否则对账变成
-  `[40, None)`——verify 第 3 条专门卡这个。
+  FAILED → SYNCING → resync → ALIVE，状态机上不能抄近路
+- **strict 拒写必须一事无成**：先写本地再判副本数，strict 就留了
+  脏数据；判定要在任何写入之前
+- **降级窗口 end=None 表示"未恢复"**：revive 时才回填终点，否则对账
+  变成 `[40, None)`——verify 第 3 条专门卡这个
 
-## 6. 文件结构
-
-```
-26_sync_replication/
-├── README.md                          # 本文档
-├── sync_replication.sh                # 主演示脚本：apply/observe/verify/clean
-├── sync_replication.py                # 核心：Replica/ReplicaGroup/消息队列 + 演示剧本
-├── viz.py                             # 独立可视化：复制时序甘特 + 副本状态时间线
-├── images/
-│   ├── replication_seq.sequence.json  # 图源（Typed JSON IR）
-│   ├── replication_seq.html           # 交互版时序图
-│   └── replication_seq.svg            # 双主题矢量版（README 内嵌）
-└── output/                            # 运行产物（脚本生成）
-    └── replica_timeline.png / replica_state.png   # 时序甘特 + 状态条带
-```
-
-## 7. 深入要点
+深入问答：
 
 **Q：3 副本 200% 冗余，到底买了什么？**
-容忍 2 台同时故障（2/3 是多数派下界）+ 读可分摊 3 份，代价是每字节落
-3 份。下一篇 EC(4,2) 用 50% 冗余同样容忍 2 片丢失。
+容忍 2 台同时故障（2/3 是多数派下界）+ 读可分摊 3 份，代价是每字节
+落 3 份。纠删码能用 50% 冗余容忍同样的 2 片丢失，见
+[27_erasure_code](../27_erasure_code/README.md)。
 
 **Q：degraded 写会破坏一致性吗？**
 不会立刻——健康副本间仍同步一致；风险是**持久性**：窗口内再挂一台，
 已确认的写就凑不齐多数派，所以窗口记录与 resync 收敛缺一不可。
 
 **Q：resync 期间能服务读吗？**
-可以读其他副本（或读旧值并标注），本节点在补齐前不参与写。实验 28
-会把"恢复读 + 重建"做成完整机制。
+可以读其他副本（或读旧值并标注），本节点在补齐前不参与写。"检测故障
+→ 重建副本"的完整闭环见
+[28_failure_recovery](../28_failure_recovery/README.md)。
 
 **Q：写延迟为什么是 4 tick？**
 链路单程 2 tick × 复制/ack 两跳；本地写与发副本并行、不在关键路径，
 若串行就是 5 tick——并行是同步复制唯一的延迟补偿。
-
-## 8. 总结
-
-本实验跨进分布式：**同步复制把"写成功"从"我落盘了"升级成"大家都
-落盘了"**——15 条写、1 个降级窗口、5 条差量全部可对账。
-
-下一篇 [27_erasure_code](../27_erasure_code/README.md)：3 副本 200%
-冗余太奢侈——EC(4,2) 用 50% 冗余容忍同样的 2 片丢失，看 GF(2^8) 上
-的矩阵乘法怎么把"抄三份"变成"算出来"。
