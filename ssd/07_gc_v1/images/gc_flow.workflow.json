@@ -5,6 +5,9 @@
     "title": "一次 GC 的旅程：水位触发 → 贪心挑块 → 搬移 → 回收",
     "quality_profile": "showcase",
     "locale": "zh-CN",
+    "legend": {
+      "mode": "hidden"
+    },
     "output": "ssd/07_gc_v1/images/gc_flow.html"
   },
   "lanes": [

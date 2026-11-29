@@ -412,19 +412,5 @@ rect.c-bg-rect { fill: var(--bg); }
         </g>
 
         <!-- Legend -->
-        <g data-legend="">
-          <text x="20" y="434" class="t-primary" font-size="12" font-weight="650">图例</text>
-          <g data-legend-semantic-kind="backend" data-legend-x="20" data-legend-baseline="454" data-legend-width="87">
-            <rect x="20" y="446" width="14" height="9" rx="2" class="c-backend" stroke-width="1"/>
-            <text x="42" y="454" class="t-muted" font-size="7.5" font-weight="500">Agent 逻辑</text>
-          </g>
-          <g data-legend-semantic-kind="database" data-legend-x="114" data-legend-baseline="454" data-legend-width="100">
-            <rect x="114" y="446" width="14" height="9" rx="2" class="c-database" stroke-width="1"/>
-            <text x="136" y="454" class="t-muted" font-size="7.5" font-weight="500">上下文 / 追踪</text>
-          </g>
-          <g data-legend-semantic-kind="external" data-legend-x="221" data-legend-baseline="454" data-legend-width="78">
-            <rect x="221" y="446" width="14" height="9" rx="2" class="c-external" stroke-width="1"/>
-            <text x="243" y="454" class="t-muted" font-size="7.5" font-weight="500">外部系统</text>
-          </g>
-        </g>
+
       </svg>
