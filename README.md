@@ -44,13 +44,14 @@
 | [`backup.md`](docs/backup.md) | 存储系统软件层：备份与灾备 | 27 项 |
 | [`ssd.md`](docs/ssd.md) | 设备固件层：SSD 主控（介质/FTL/芯片面） | 35 项 |
 | [`emmc.md`](docs/emmc.md) | 设备固件层：eMMC 嵌入式存储 | 15 项 |
+| [`testing.md`](docs/testing.md) | 测试工程层：存储测试（横跨两层，被测对象取自各系列） | 29 项 |
 
-block/filesystem 两份已随系列全部交付，distributed/backup/ssd/emmc 为
-进行中的规划线（进度见各清单总进度表）。
+block/filesystem 两份已随系列全部交付，distributed/backup/ssd/emmc/
+testing 为进行中的规划线（进度见各清单总进度表）。
 
 分层口径：存储系统软件层在芯片边界以上；设备固件层对应主控固件与
 总线协议，即存储 IC 领域的软件面；半导体器件层（颗粒物理、工艺、
-流片）不在本仓库范围。
+流片）不在本仓库范围。测试工程层横跨芯片边界两侧，只测不造。
 
 ## When to Use
 
