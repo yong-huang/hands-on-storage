@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "WAF 计量：主机写与 GC 搬移双账本，比值即写放大",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "ssd/09_waf_meter/images/waf_flow.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 3,
+    "origin": [
+      40,
+      88
+    ],
+    "cellW": 280,
+    "cellH": 108,
+    "gapX": 30,
+    "gapY": 40
+  },
+  "components": [
+    {
+      "id": "host",
+      "type": "frontend",
+      "label": "主机写入",
+      "sublabel": "账 A：3000 页",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "ftl",
+      "type": "backend",
+      "label": "FTL（含 GC）",
+      "sublabel": "164 次 GC · 搬移 7687 页",
+      "tag": "搬移 = 主机不知情的写入",
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "nand",
+      "type": "database",
+      "label": "介质编程",
+      "sublabel": "账 A + 账 B = 10687 页",
+      "tag": "闪存磨损按此折旧",
+      "row": 2,
+      "col": 0
+    },
+    {
+      "id": "meter",
+      "type": "backend",
+      "label": "WAF 计量器",
+      "sublabel": "(3000+7687) ÷ 3000 = 3.56",
+      "tag": "精确可重算",
+      "row": 2,
+      "col": 2
+    }
+  ],
+  "connections": [
+    {
+      "id": "e-host-ftl",
+      "from": "host",
+      "to": "ftl",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "追加写 3000 页（账 A）",
+      "labelAt": [
+        410,
+        175
+      ],
+      "variant": "emphasis"
+    },
+    {
+      "id": "e-ftl-nand",
+      "from": "ftl",
+      "to": "nand",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "介质实际编程 10687 页"
+    },
+    {
+      "id": "e-ftl-meter",
+      "from": "ftl",
+      "to": "meter",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "两本账汇报"
+    }
+  ]
+}

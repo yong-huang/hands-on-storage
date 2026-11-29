@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "FTL v1 写路径：游标分配 → 编程 → 改指 → 旧页降级",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "ssd/05_ftl_v1/images/ftl_write.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 3,
+    "origin": [
+      40,
+      88
+    ],
+    "cellW": 280,
+    "cellH": 108,
+    "gapX": 30,
+    "gapY": 40
+  },
+  "components": [
+    {
+      "id": "host",
+      "type": "frontend",
+      "label": "主机写请求",
+      "sublabel": "写 LBA 5（第 2 版）",
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "alloc",
+      "type": "backend",
+      "label": "分配游标",
+      "sublabel": "线性找下一空白页",
+      "tag": "跳过已编程页",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "nand",
+      "type": "database",
+      "label": "NAND 追加区",
+      "sublabel": "新版本编程进 (0,5)",
+      "tag": "只增不改",
+      "row": 0,
+      "col": 2
+    },
+    {
+      "id": "map",
+      "type": "backend",
+      "label": "映射表",
+      "sublabel": "LBA 5：(0,1) → (0,5)",
+      "tag": "改指即覆写",
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "invalid",
+      "type": "backend",
+      "label": "无效页账本",
+      "sublabel": "旧页 (0,1) 降级",
+      "tag": "垃圾 · 等 GC 回收",
+      "row": 1,
+      "col": 0
+    }
+  ],
+  "connections": [
+    {
+      "id": "e-host-alloc",
+      "from": "host",
+      "to": "alloc",
+      "label": "① 取空白页",
+      "labelDy": 30
+    },
+    {
+      "id": "e-alloc-nand",
+      "from": "alloc",
+      "to": "nand",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "② 编程新页",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e-nand-map",
+      "from": "nand",
+      "to": "map",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "③ 映射改指",
+      "labelAt": [
+        720,
+        185
+      ]
+    },
+    {
+      "id": "e-map-invalid",
+      "from": "map",
+      "to": "invalid",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "旧页降级",
+      "variant": "dashed"
+    }
+  ]
+}

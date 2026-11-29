@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "映射内存账本：全量表在盘上，DRAM 缓存只留热区",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "ssd/06_map_memory/images/map_budget.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 3,
+    "origin": [
+      40,
+      88
+    ],
+    "cellW": 280,
+    "cellH": 108,
+    "gapX": 30,
+    "gapY": 40
+  },
+  "components": [
+    {
+      "id": "access",
+      "type": "frontend",
+      "label": "映射访问",
+      "sublabel": "查 LBA 的物理页",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "cache",
+      "type": "backend",
+      "label": "LRU 缓存（DRAM）",
+      "sublabel": "384 项 · 热区常驻",
+      "tag": "命中 91.8%",
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "fulltable",
+      "type": "database",
+      "label": "全量映射表（盘上）",
+      "sublabel": "10,000 项 · 权威版本",
+      "tag": "1TB 盘 ≈ 1GB",
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "uniform",
+      "type": "backend",
+      "label": "均匀负载",
+      "sublabel": "访问撒满全表",
+      "tag": "命中率 3.8%",
+      "row": 1,
+      "col": 2
+    }
+  ],
+  "connections": [
+    {
+      "id": "e-access-cache",
+      "from": "access",
+      "to": "cache",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "命中：提为最新",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e-cache-full",
+      "from": "cache",
+      "to": "fulltable",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "未命中：读盘调入，按 LRU 淘汰换出"
+    },
+    {
+      "id": "e-uniform-full",
+      "from": "uniform",
+      "to": "fulltable",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "无热点：缓存救不了",
+      "variant": "dashed"
+    }
+  ]
+}

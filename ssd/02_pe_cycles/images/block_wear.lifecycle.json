@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "块的一生：全新 → 在役磨损 → 坏块（不可逆）",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "ssd/02_pe_cycles/images/block_wear.html",
+    "viewBox": [
+      1000,
+      640
+    ]
+  },
+  "lanes": [
+    {
+      "id": "main",
+      "label": "磨损状态"
+    },
+    {
+      "id": "terminal",
+      "label": "退役"
+    }
+  ],
+  "states": [
+    {
+      "id": "fresh",
+      "type": "start",
+      "label": "全新块",
+      "sublabel": "0 次 P/E · 读回全 0xFF",
+      "lane": "main",
+      "col": 0,
+      "step": "01"
+    },
+    {
+      "id": "active",
+      "type": "active",
+      "label": "在役磨损",
+      "sublabel": "擦一次 +1 · 剩余寿命递减",
+      "lane": "main",
+      "col": 1,
+      "step": "02",
+      "tag": "erase_block()"
+    },
+    {
+      "id": "worn",
+      "type": "active",
+      "label": "磨损加剧",
+      "sublabel": "逼近极限 · 有效页需提前迁走",
+      "lane": "main",
+      "col": 2,
+      "step": "03"
+    },
+    {
+      "id": "bad",
+      "type": "neutral",
+      "label": "BAD 坏块",
+      "sublabel": "隔离出地址空间 · 不可逆",
+      "lane": "terminal",
+      "col": 1
+    }
+  ],
+  "transitions": [
+    {
+      "from": "fresh",
+      "to": "active",
+      "label": "首次擦除，磨损 +1",
+      "labelAt": [
+        171,
+        202
+      ]
+    },
+    {
+      "from": "active",
+      "to": "worn",
+      "label": "P/E 持续累积",
+      "labelAt": [
+        490,
+        202
+      ]
+    },
+    {
+      "from": "worn",
+      "to": "bad",
+      "label": "触及耐久极限（3000），退役",
+      "fromSide": "bottom",
+      "toSide": "top"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "怎么读这张图",
+      "items": [
+        "erase_block() 驱动磨损：写 1 页和写满 64 页都只 +1，磨损记在擦除头上",
+        "坏块是单向门：计数到极限即退役，没有任何回退边——磨损不可逆"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "真机验证（verify 断言）",
+      "items": [
+        "压测恰在 3,000 次报废，编程/擦除/读取全部被 BadBlockError 拦截",
+        "账本守恒：Σ磨损 = 全片擦除次数，剧本对账 3,021 次分毫不差"
+      ]
+    }
+  ]
+}

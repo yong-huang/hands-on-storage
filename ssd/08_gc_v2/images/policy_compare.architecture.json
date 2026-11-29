@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "受害者策略对照：同一负载喂两个策略，比总搬移量",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "ssd/08_gc_v2/images/policy_compare.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 3,
+    "origin": [
+      40,
+      88
+    ],
+    "cellW": 290,
+    "cellH": 108,
+    "gapX": 28,
+    "gapY": 40
+  },
+  "components": [
+    {
+      "id": "load",
+      "type": "frontend",
+      "label": "同一负载",
+      "sublabel": "冷热 / 均匀 · 同 seed",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "greedy",
+      "type": "backend",
+      "label": "策略 A：贪心",
+      "sublabel": "挑无效页最多的块",
+      "tag": "评分 = 无效页数",
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "cb",
+      "type": "backend",
+      "label": "策略 B：成本收益",
+      "sublabel": "2·u·(1−u)·age 评分",
+      "tag": "u = 无效比 · age = 块年龄",
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "report",
+      "type": "database",
+      "label": "对照报告",
+      "sublabel": "总搬移页数比",
+      "tag": "三场景贪心全部占优",
+      "row": 2,
+      "col": 1
+    }
+  ],
+  "connections": [
+    {
+      "id": "e-load-greedy",
+      "from": "load",
+      "to": "greedy",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "同 seed 同负载"
+    },
+    {
+      "id": "e-load-cb",
+      "from": "load",
+      "to": "cb",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "同 seed 同负载",
+      "labelDy": 24
+    },
+    {
+      "id": "e-greedy-report",
+      "from": "greedy",
+      "to": "report",
+      "fromSide": "bottom",
+      "toSide": "left",
+      "label": "搬移账 A"
+    },
+    {
+      "id": "e-cb-report",
+      "from": "cb",
+      "to": "report",
+      "fromSide": "bottom",
+      "toSide": "right",
+      "label": "搬移账 B",
+      "variant": "emphasis"
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "NAND 芯片：页可编程、块才可擦除，代价 1 : 10 : 100",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "ssd/01_nand_simulator/images/nand_org.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 3,
+    "origin": [
+      40,
+      88
+    ],
+    "cellW": 300,
+    "cellH": 100,
+    "gapX": 28,
+    "gapY": 24
+  },
+  "components": [
+    {
+      "id": "host",
+      "type": "frontend",
+      "label": "主机 I/O",
+      "sublabel": "三原语入口",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "read",
+      "type": "backend",
+      "label": "READ 读页",
+      "sublabel": "任意时刻允许",
+      "tag": "代价 1",
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "program",
+      "type": "backend",
+      "label": "PROGRAM 编程页",
+      "sublabel": "位只能 1→0",
+      "tag": "代价 10 · 已编程页拒绝",
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "erase",
+      "type": "backend",
+      "label": "ERASE 擦除块",
+      "sublabel": "整块 64 页恢复全 1",
+      "tag": "代价 100",
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "die",
+      "type": "database",
+      "label": "NAND 介质",
+      "sublabel": "块 × 64 页 × 4KB",
+      "tag": "擦除态 = 全 0xFF",
+      "row": 2,
+      "col": 1
+    }
+  ],
+  "connections": [
+    {
+      "id": "e-read",
+      "from": "host",
+      "to": "read",
+      "label": "read_page(块,页)",
+      "labelDy": 30
+    },
+    {
+      "id": "e-program",
+      "from": "host",
+      "to": "program",
+      "label": "program_page(块,页,数据)",
+      "labelDy": 30
+    },
+    {
+      "id": "e-erase",
+      "from": "host",
+      "to": "erase",
+      "label": "erase_block(块)",
+      "labelDy": 30
+    },
+    {
+      "id": "e-read-die",
+      "from": "read",
+      "to": "die",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "按页读出"
+    },
+    {
+      "id": "e-program-die",
+      "from": "program",
+      "to": "die",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "按页写入",
+      "labelDy": 24,
+      "variant": "emphasis"
+    },
+    {
+      "id": "e-erase-die",
+      "from": "erase",
+      "to": "die",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "按块归 1"
+    }
+  ]
+}

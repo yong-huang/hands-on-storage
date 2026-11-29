@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "FTL 最小骨架：追加写 + 映射表改指，旧页降级陈旧",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "ssd/03_erase_cost/images/ftl_map.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 2,
+    "origin": [
+      40,
+      88
+    ],
+    "cellW": 320,
+    "cellH": 110,
+    "gapX": 56,
+    "gapY": 40
+  },
+  "components": [
+    {
+      "id": "host",
+      "type": "frontend",
+      "label": "主机 I/O",
+      "sublabel": "写/读 LBA 7",
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "map",
+      "type": "backend",
+      "label": "映射表",
+      "sublabel": "LBA 7：页 3 → 页 9（改指）",
+      "tag": "覆写在逻辑上完成",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "stale",
+      "type": "backend",
+      "label": "陈旧页集合",
+      "sublabel": "页 3 作废但占位",
+      "tag": "垃圾 · 待 GC 回收",
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "nand",
+      "type": "database",
+      "label": "NAND 追加区",
+      "sublabel": "新版本写到空白页 9",
+      "tag": "只增不改",
+      "row": 1,
+      "col": 1
+    }
+  ],
+  "connections": [
+    {
+      "id": "e-host-map",
+      "from": "host",
+      "to": "map",
+      "label": "① 查表 + 改指",
+      "labelDy": 30
+    },
+    {
+      "id": "e-map-nand",
+      "from": "map",
+      "to": "nand",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "② 新版本追加到空白页",
+      "labelAt": [
+        476,
+        162
+      ],
+      "variant": "emphasis"
+    },
+    {
+      "id": "e-nand-stale",
+      "from": "nand",
+      "to": "stale",
+      "fromSide": "left",
+      "toSide": "right",
+      "label": "③ 旧页 3 降级陈旧",
+      "variant": "dashed"
+    }
+  ]
+}

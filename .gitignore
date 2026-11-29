@@ -18,3 +18,6 @@ bench-io-*.bin
 # Python 系列（filesystem / block）：虚拟环境与字节码
 .venv/
 __pycache__/
+
+# 图管线 visual-check 证据文件（临时校验产物，不入库）
+*.visual-check.*

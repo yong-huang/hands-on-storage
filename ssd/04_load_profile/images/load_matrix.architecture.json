@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "介质级负载画像：四类负载经贪心调度汇成带宽矩阵",
+    "quality_profile": "showcase",
+    "locale": "zh-CN",
+    "output": "ssd/04_load_profile/images/load_matrix.html"
+  },
+  "layout": {
+    "mode": "grid",
+    "cols": 4,
+    "origin": [
+      40,
+      88
+    ],
+    "cellW": 252,
+    "cellH": 104,
+    "gapX": 22,
+    "gapY": 36
+  },
+  "components": [
+    {
+      "id": "gen",
+      "type": "frontend",
+      "label": "负载生成器",
+      "sublabel": "顺序/随机 × 读/写",
+      "tag": "随机写带整块擦除",
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "sched",
+      "type": "backend",
+      "label": "贪心调度器",
+      "sublabel": "按 QD 决定并发上限",
+      "tag": "挑最闲通道",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "exec",
+      "type": "backend",
+      "label": "8 通道执行",
+      "sublabel": "通道内串行 · 通道间并行",
+      "row": 0,
+      "col": 2
+    },
+    {
+      "id": "model",
+      "type": "database",
+      "label": "时延模型",
+      "sublabel": "读 1 / 编程 10 / 擦除 100",
+      "tag": "比例模型参数",
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "report",
+      "type": "backend",
+      "label": "带宽矩阵报告",
+      "sublabel": "最忙通道耗时定总时长",
+      "tag": "KB / 模型时间单位",
+      "row": 0,
+      "col": 3
+    }
+  ],
+  "connections": [
+    {
+      "id": "e-gen-sched",
+      "from": "gen",
+      "to": "sched",
+      "label": "① 操作序列",
+      "labelDy": 30
+    },
+    {
+      "id": "e-sched-exec",
+      "from": "sched",
+      "to": "exec",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "② 贪心分发",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e-exec-report",
+      "from": "exec",
+      "to": "report",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "③ 耗时汇总"
+    },
+    {
+      "id": "e-exec-model",
+      "from": "exec",
+      "to": "model",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "每次操作查时延",
+      "labelAt": [
+        648,
+        162
+      ],
+      "variant": "dashed"
+    }
+  ]
+}
