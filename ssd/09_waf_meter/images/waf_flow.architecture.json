@@ -5,6 +5,9 @@
     "title": "WAF 计量：主机写与 GC 搬移双账本，比值即写放大",
     "quality_profile": "showcase",
     "locale": "zh-CN",
+    "legend": {
+      "mode": "hidden"
+    },
     "output": "ssd/09_waf_meter/images/waf_flow.html"
   },
   "layout": {
@@ -63,7 +66,7 @@
       "to": "ftl",
       "fromSide": "bottom",
       "toSide": "top",
-      "label": "追加写 3000 页（账 A）",
+      "label": "主机写 3000 页（账 A）",
       "labelAt": [
         410,
         175

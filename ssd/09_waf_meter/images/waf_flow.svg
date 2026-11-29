@@ -313,7 +313,7 @@ rect.c-bg-rect { fill: var(--bg); }
 
 
         <!-- Connection paths (before components for correct z-order) -->
-        <path data-edge-from="host" data-edge-to="ftl" data-edge-label="追加写 3000 页（账 A）" data-edge-key="0" data-edge-id="e-host-ftl" data-composition-points="410,148;410,236" d="M 410 148 L 410 236" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="host" data-edge-to="ftl" data-edge-label="主机写 3000 页（账 A）" data-edge-key="0" data-edge-id="e-host-ftl" data-composition-points="410,148;410,236" d="M 410 148 L 410 236" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <path data-edge-from="ftl" data-edge-to="nand" data-edge-label="介质实际编程 10687 页" data-edge-key="1" data-edge-id="e-ftl-nand" data-composition-points="410,296;410,340;100,340;100,384" d="M 410 296 L 410 332 Q 410 340 402 340 L 108 340 Q 100 340 100 348 L 100 384" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         <path data-edge-from="ftl" data-edge-to="meter" data-edge-label="两本账汇报" data-edge-key="2" data-edge-id="e-ftl-meter" data-composition-points="470,266;565,266;565,414;660,414" d="M 470 266 L 557 266 Q 565 266 565 274 L 565 406 Q 565 414 573 414 L 660 414" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
 
@@ -370,9 +370,9 @@ rect.c-bg-rect { fill: var(--bg); }
         </g>
 
         <!-- Connection labels -->
-        <g data-edge-from="host" data-edge-to="ftl" data-edge-label="追加写 3000 页（账 A）" data-edge-key="0" data-edge-id="e-host-ftl">
+        <g data-edge-from="host" data-edge-to="ftl" data-edge-label="主机写 3000 页（账 A）" data-edge-key="0" data-edge-id="e-host-ftl">
           <rect x="352.2" y="165" width="115.6" height="14" rx="3" class="c-mask"/>
-          <text x="410" y="175" class="t-backend" font-size="8" text-anchor="middle">追加写 3000 页（账 A）</text>
+          <text x="410" y="175" class="t-backend" font-size="8" text-anchor="middle">主机写 3000 页（账 A）</text>
         </g>
         <g data-edge-from="ftl" data-edge-to="nand" data-edge-label="介质实际编程 10687 页" data-edge-key="1" data-edge-id="e-ftl-nand">
           <rect x="199.6" y="320" width="110.8" height="14" rx="3" class="c-mask"/>
@@ -387,19 +387,5 @@ rect.c-bg-rect { fill: var(--bg); }
 
 
         <!-- Legend -->
-        <g data-legend="">
-          <text x="40" y="476" class="t-primary" font-size="12" font-weight="650">图例</text>
-          <g data-legend-semantic-kind="frontend" data-legend-x="40" data-legend-baseline="496" data-legend-width="63">
-            <rect x="40" y="487" width="16" height="10" rx="2.5" class="c-frontend" stroke-width="1"/>
-            <text x="62" y="496" class="t-muted" font-size="10" font-weight="500">前端</text>
-          </g>
-          <g data-legend-semantic-kind="backend" data-legend-x="125" data-legend-baseline="496" data-legend-width="63">
-            <rect x="125" y="487" width="16" height="10" rx="2.5" class="c-backend" stroke-width="1"/>
-            <text x="147" y="496" class="t-muted" font-size="10" font-weight="500">后端</text>
-          </g>
-          <g data-legend-semantic-kind="database" data-legend-x="210" data-legend-baseline="496" data-legend-width="73">
-            <rect x="210" y="487" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"/>
-            <text x="232" y="496" class="t-muted" font-size="10" font-weight="500">数据库</text>
-          </g>
-        </g>
+
       </svg>
